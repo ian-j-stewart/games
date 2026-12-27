@@ -18,6 +18,12 @@ Play the British Prime Minister during a fictional nuclear crisis in Europe. Eac
 
 Open `last-resort/index.html` directly to skip the library.
 
+### [Eastern Flank](./eastern-flank/)
+
+Lead European NATO or Russia through a fictional crisis that begins with a drone crossing into Finnish airspace. Track moving formations, assess conflicting reports and manage overlapping deadlines. Play against the computer or pass the device to a second commander for nuclear consultations. Military sites, units and outcomes are fictional.
+
+Open `eastern-flank/index.html` and press **Start**. Use the side menu to change the Ukraine scenario or enable shared-device consultations.
+
 ## Adding another game
 
 Create a lowercase folder with an `index.html` and its local assets. Add a relative link and description to the root `index.html` and this list. Keep paths relative so the same files work from a downloaded folder or a static site hosted under a subpath.
