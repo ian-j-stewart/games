@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Games · Ian J. Stewart</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#070c12;color:#f2f6fa;font:16px system-ui,sans-serif}
+main{width:min(1120px,90%);margin:auto}
+header,footer{display:flex;justify-content:space-between;align-items:center;padding:24px 0;border-bottom:1px solid #25313e}
+header b,small,footer{font:600 12px monospace;letter-spacing:1.7px;text-transform:uppercase}
+small,header b{color:#69f3d3}
+a{color:inherit;text-decoration:none}
+header a,footer{font-size:13px;color:#a5b4c3}
+h1{font-size:clamp(52px,7vw,92px);letter-spacing:-.065em;line-height:1;margin:60px 0 34px}
+article{display:grid;grid-template-columns:1.15fr 1fr;border:1px solid #2c4052;border-radius:20px;overflow:hidden;background:#101a26;margin-bottom:32px}
+.art{display:grid;place-items:center;background:radial-gradient(circle,#193c61,#041022 72%);overflow:hidden}
+svg{width:100%;display:block}
+.copy{padding:clamp(24px,4vw,62px);align-self:center}
+h2{font-size:clamp(38px,5vw,60px);letter-spacing:-.045em;margin:12px 0 0}
+p{color:#b2c2d3;line-height:1.65;margin:12px 0 24px}
+.play{display:inline-flex;gap:38px;background:#62efcf;color:#041919;padding:14px 21px;border-radius:9px;font-weight:700}
+.play:hover{background:#a1ffeb}
+footer{border-top:1px solid #25313e;border-bottom:0;font-size:11px;letter-spacing:1px}
+@media(max-width:740px){article{grid-template-columns:1fr}h1{margin:36px 0 24px}header b{font-size:10px}.art{max-height:280px}svg{max-height:290px}}
+</style>
+<main>
+<header><b>✦ &nbsp; Ian J. Stewart</b><a href="https://github.com/ian-j-stewart/games">GitHub ↗</a></header>
+<h1>Games</h1>
+<article>
+<a class="art" href="./polaris/index.html" aria-label="Open Polaris">
+<svg viewBox="0 0 560 410" aria-hidden="true">
+<defs>
+<radialGradient id="o"><stop stop-color="#08182b"/><stop offset=".88" stop-color="#103353"/><stop offset="1" stop-color="#3879ac"/></radialGradient>
+<pattern id="stars" width="123" height="86" patternUnits="userSpaceOnUse"><path stroke="#91c2ed" d="M5 13h1m44 28h2m27 31h1m20-57h1m-78 55h1"/></pattern>
+<clipPath id="orb"><circle cx="280" cy="205" r="165"/></clipPath>
+</defs>
+<rect width="560" height="410" fill="url(#stars)"/>
+<circle cx="280" cy="205" r="165" fill="url(#o)" stroke="#79d8ff" stroke-width="2"/>
+<g clip-path="url(#orb)" transform="rotate(-17 280 205)" fill="none" stroke="#82b5de" opacity=".38">
+<ellipse cx="280" cy="205" rx="58" ry="165"/><ellipse cx="280" cy="205" rx="118" ry="165"/>
+<ellipse cx="280" cy="205" rx="165" ry="48"/><ellipse cx="280" cy="205" rx="165" ry="103"/>
+<path d="M100 205H460M280 40V370"/>
+</g>
+<g fill="none" stroke-width="2.5">
+<path d="M105 250Q275 -30 447 195" stroke="#ff866e" stroke-dasharray="8 6"/>
+<path d="M397 272Q370 155 336 108" stroke="#69f3d3"/>
+<circle cx="336" cy="108" r="17" stroke="#69f3d3"/>
+<circle cx="336" cy="108" r="6" fill="#fff"/>
+<circle cx="105" cy="250" r="7" fill="#ff866e"/><circle cx="397" cy="272" r="7" fill="#69f3d3"/>
+</g></svg></a>
+<div class="copy"><small>01 &nbsp; / &nbsp; Strategy · Single player</small>
+<h2>Polaris</h2>
+<p>Command either side of a three-wave missile defense game. Choose a fictional scenario, balance your budget, and watch each engagement unfold on a rotating globe.</p>
+<a class="play" href="./polaris/index.html">Play Polaris <span>→</span></a></div>
+</article>
+<footer>Browser games <span>Playable offline</span></footer>
+</main></html>
