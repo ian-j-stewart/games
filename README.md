@@ -36,6 +36,12 @@ Run an export control desk for five eight-minute shifts. Review 100 applications
 
 Open `watchfloor/index.html` and select **Start shift**. Press **Space** to pause or resume. Use the book icon to consult the handbook and **Activity log** to export a CSV for discussion. Only the external reference links need an internet connection.
 
+### [Pacific Pressure](./pacific-pressure/)
+
+Lead the United States or China through a fictional 2027 trade war. Balance domestic support, chip controls, tariffs and critical mineral supplies as the other government responds. The briefing links to historical research. The economic scores are simulation assumptions.
+
+Open `pacific-pressure/index.html` and use the country selector to switch sides. Each campaign starts with zero political capital. Choose **Secure backing** to earn your first points or wait for the first review. Play works offline. Opening external sources requires an internet connection.
+
 ## Adding another game
 
 Create a lowercase folder with an `index.html` and its local assets. Add a relative link and description to the root `index.html` and this list. Keep paths relative so the same files work from a downloaded folder or a static site hosted under a subpath.

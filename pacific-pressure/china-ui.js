@@ -1,0 +1,52 @@
+function cnDraw(){
+ const active=s.mats.filter(v=>v>0).length
+ $('desk').innerHTML=head('sliders-horizontal','Beijing policy',call(s.opening&&!s.event?'earn':'capital',ic('zap',16)+s.cap+'/10 capital','cap'))+policies.map(([name,icon,,opts],i)=>'<button class="setting" onclick="show(\'p'+i+'\')">'+symbol(icon,[3,1,0,2,4][i])+'<span>'+name+'<small>'+(i===0?(active?active+' of 3 restricted':'3 inputs · Routine review'):opts[s.p[i]][0]+(s.locks[i]>s.d?' · '+(s.locks[i]-s.d)+'d lock':''))+'</small></span>'+ic('chevron-right')+'</button>').join('')+deskFoot()
+ $('hill').innerHTML=head('landmark','Domestic pressures',call('congress','Details','link'))+blocs.map(k=>bar(names[k],s[k],'congress')).join('')
+ $('impact').innerHTML='<div class="reaction">'+ic('flag')+'<div><b>'+s.last+'</b><small>U.S. response'+(s.review<=364&&!s.done?' · Next review by '+fmt(s.review):'')+'</small></div>'+call('us','View U.S. policy','link')+'</div><div class="stores">'+mineralNames.map((m,i)=>call('r'+i,'<span>'+m+'</span><b>'+round(s.stock[i])+'d</b>'+meter(s.stock[i]/startCover[i]*100,s.stock[i]<14?colors[4]:colors[1])+'<small>'+modes[s.mats[i]]+' · U.S. cover</small>','store')).join('')+'</div>'
+}
+function chinaMap(){
+ if(layer){for(let k of partners)$(k).textContent=round(s[k]);$('permit').textContent=s.mats.filter(x=>x).length+'/3';$('spill').textContent=round(s.stress)+'/100';$('retal').textContent=round(s.farm)+'/100'}
+ else [s.gpu===3?3:s.gpu-1,s.p[0],s.p[2]].forEach((v,i)=>{$('r'+i).style.opacity=[1,.8,.55,.25][clamp(v,3)];$('r'+i).style.animationDuration=[10,17,25,45][clamp(v,3)]+'s'})
+ $('legend').innerHTML=call('us',ic('flag',17)+'U.S. response','link')+'<span class="mono">'+(s.truce==='Active'?'Truce · Jul 10':s.truce)+'</span>'+call('impact',ic('chart-column',17)+'Sector effects','link')
+}
+function controlMineral(i){
+ let blocked=s.locks[i+5]>s.d,lock=blocked?'Locked until '+fmt(s.locks[i+5]):'14-day lock after changes'
+ let a=exposure(s)
+ panel('gem',mineralNames[i],'<p>'+useNames[i]+' depend on this supply. '+(i===0?'Assembly lines run short first.':i===1?'Specialty electronics are sensitive to small shortages.':'Larger opening inventories delay the battery shock.')+'</p>'+tag(s.cap+' capital')+' '+tag(lock,blocked?'orange':'')+
+ line('U.S. inventory',s.stock[i].toFixed(1)+' days')+line('Shortfall offset by alternatives',round(s.adapt[i]*100)+'%')+(a.cuts[i]>0?line('Time to rationing at current pace',s.stock[i]<14?'Underway':Math.ceil((s.stock[i]-14)/a.cuts[i])+' days'):'')+(s.opening&&!s.event?call('earn','Secure backing','link'):'')+
+ modes.map((t,j)=>{
+  let live=s.mats[i]===j,v={...s,mats:s.mats.slice()};v.mats[i]=j
+  let loss=exposure(v).cuts[i],net=netSupply(v,i)
+  return option(t,live?'Active':modeCosts[j]+' capital',['Reopen routine licensing. U.S. stocks rebuild and Chinese processors regain sales.','Delay permits worldwide. Secure leverage without a formal cutoff.','Halt direct shipments to the U.S. Most other buyers keep access. Expect a U.S. response.','Halt all exports in this group. Japan and Korea absorb large losses. Processor earnings fall at home.'][j],'U.S. inflow −'+round(loss*100)+'% · '+(net>0?'+':'')+net.toFixed(2)+' days of cover per day','enact('+(i+5)+','+j+')',live||blocked||s.done||s.event||s.cap<modeCosts[j],live)
+ }).join('')+note('Estimates assume today’s alternative supply. U.S. buyers adapt over time.')+call('p0','All mineral controls')+' '+call('impact','Sector effects','link'))
+}
+function chinesePanel(k,i){
+ let a=targets(s)
+ if(/^r[0-2]$/.test(k))return controlMineral(i)
+ if(k==='p0'||k==='minerals')return panel('gem','Mineral exports','<p>Set a separate licensing policy for each group. Stocks absorb the first shock. Rationing accelerates below 14 days of cover.</p>'+tag(s.cap+' capital')+' '+tag('U.S. stocks in days')+mineralNames.map((name,j)=>option(name,modes[s.mats[j]],useNames[j],s.stock[j].toFixed(1)+' days · '+round(exposure(s).cuts[j]*100)+'% inflow lost','show(\'r'+j+'\')')).join('')+note('Global restrictions can divert inputs to Chinese factories but cost processors orders. Each policy locks for 14 days. U.S. buyers adapt even after controls ease.')+call('impact','Inspect sector effects','secondary')+' '+call('evidence','Research','link'))
+ if(/^p[1-4]$/.test(k)){
+  let [t,icon,d,opts]=policies[i],lock=s.locks[i]>s.d
+  return panel(icon,t,(s.opening&&!s.event?call('earn','Earn political capital','secondary')+'<br><br>':'')+'<p>'+d+'</p>'+tag(s.cap+' capital')+' '+tag(lock?'Locked until '+fmt(s.locks[i]):'21-day lock')+opts.map(([title,c,desc],j)=>{
+   let live=j===s.p[i],v={...s,p:s.p.slice()};v.p[i]=j;let b=targets(v)
+   let difference=live?'':[...econ,'tech','heat','security'].filter(x=>round(b[x]-a[x])).map(x=>names[x]+' '+(b[x]>a[x]?'+':'')+round(b[x]-a[x])).join(' · ')
+   return option(title,live?'In force':c+' capital',desc,difference,'enact('+i+','+j+')',live||s.done||s.event||s.cap<c||lock,live)
+  }).join('')+note('Choose to enact immediately. Figures show long-run target shifts before Washington reacts.'))
+ }
+ if(k==='impact'||k==='m3'||k==='flows'){
+  return panel('activity','U.S. economic disruption','<p>Higher stress means more damage to U.S. industry. Washington can respond with controls, concessions or investment in alternative supplies.</p>'+chart(3)+'<h3>U.S. sector health</h3>'+usKeys.map((x,j)=>{let gap=round(s[x]-[84,83,82,83,77,74][j]);return bar(usLabels[j]+' <span class="mono '+(gap<0?'bad':'good')+'">'+(gap>0?'+':'')+gap+'</span>',s[x])}).join('')+note('Changes are in points since January 1. The stress index equals 2.4 times the fall in the first five sectors’ average from its opening value of 81.8, floored at zero. Farm receipts independently affect U.S. politics.')+'<h3>Inventories and adaptation</h3>'+mineralNames.map((m,j)=>line(m,s.stock[j].toFixed(1)+'d · '+round(s.adapt[j]*100)+'% offset')).join('')+line('Chinese processor health',round(s.mills))+line('Chinese downstream output',round(s.output))+note('Production indices respond gradually. Direct supply impairment, household prices and indirect partner effects move at different speeds.')+call('p0','Change mineral policy')+' '+call('evidence','Research','link'))
+ }
+ if(k==='us'||k==='gpu'||k==='agri'||k==='m4'){
+  return panel('flag','Washington’s response',tag(s.review<=364&&!s.done?'Next review by '+fmt(s.review):'Final position')+'<h3>'+s.last+'</h3>'+line('Tariffs',tariffNames[s.tariff])+line('GPU exports',gpuNames[s.gpu])+line('Chipmaking tools',toolNames[s.tools])+line('Truce',s.truce==='Active'?'Through July 10':s.truce)+bar('U.S. trust',s.trust)+bar('Farm receipts',s.farm)+line('Bilateral tension',round(s.heat))+(k==='m4'?chart(4):'')+note('Washington reviews policy every 21 days, or within a week of a trade move. Broad curbs encourage joint equipment restrictions. Tariffs and lost farm orders invite duties. Mineral shortages create pressure to bargain, but sustained cuts speed substitution.')+'<p>Seek a standstill while U.S. industries are under pressure and trust remains at least 40. A concession is more likely with limited controls. For July renewal, avoid a global halt and keep tension below 72. Secure a draft, build trust to 50 or pursue a standstill.</p>'+call('p4','Set negotiations')+' '+call('impact','View sector effects','link'))
+ }
+ if(k==='m0'||k==='china'||k==='m1'){
+ let chip=k==='m1'
+ return panel(chip?'cpu':'factory',chip?'Domestic chip capacity':'Chinese economy',chart(chip?1:0)+(chip?line('Domestic R&D stock',s.innovation.toFixed(1)+' / 24')+line('Capacity target',round(a.tech))+line('GPU policy',gpuNames[s.gpu])+line('U.S. equipment policy',toolNames[s.tools])+note('Chip investment adds 0.093 R&D points each day, compared with 0.012 under other programs. Tight U.S. controls slow deployment. Investment takes time to show results.'):econ.map(x=>bar(names[x],s[x])).join('')+line('Year-to-date average',goals(s)[0][1])+note('The economy is an equal-weight index. Exporters and workers suffer under U.S. duties. Processors lose foreign orders when licensing tightens, while downstream producers may benefit from local supply. Household costs reflect tariffs and farm sourcing.'))+call('p3','Review domestic support'))
+ }
+ if(['congress','m2','capital'].includes(k))return panel('landmark','Domestic pressures',tag(s.cap+' / 10 capital')+' '+tag(round(stability(s))+' stability')+chart(2)+note('Every 30 days, stability of 62 or higher earns 3 capital, 48–61 earns 2, otherwise 1. An active industrial program costs 1. Each constituency below 38 costs another point. The reserve is capped at 10.')+blocs.map((x,j)=>'<h3>'+names[x]+'</h3>'+bar('Confidence',s[x])+'<p>'+['Provincial officials prioritize payrolls and access to export markets.','Security officials favor technological independence and credible retaliation.','Planners balance domestic manufacturing gains against lost processor revenue.','Household confidence depends on jobs and affordable food and consumer goods.'][j]+' Current target · '+round(clamp(a[x]))+'.</p>').join('')+note('These are fictional measures of policy support, not elections or polling.'))
+ if(k==='allies')return panel('globe','Regional exposure',partners.map((x,j)=>'<h3>'+names[x]+'</h3>'+bar('Industry health',s[x])+'<p>'+['Automakers need magnets. Japanese toolmakers face tighter controls as Washington rallies partners.','Battery makers rely on graphite. Memory producers face licensing risk at Chinese plants.','Maritime tension hurts logistics and investment confidence.'][j]+' Current target · '+round(clamp(a[x]))+'.</p>').join('')+note('Global measures have a larger effect than U.S.-only controls. Low regional health costs '+a.spill.toFixed(1)+' points on selected U.S. and Chinese sector targets, capped at 3.')+call('p4','Regional diplomacy'))
+ if(k==='result'){
+ let won=s.done==='Year complete'&&goals(s).every(([,v,g],j)=>j===3?v<=g:v>=g)
+ return panel('flag',won?'Mandate achieved':'Mandate missed','<h3>'+s.done+'</h3>'+objectives()+'<h3>What your strategy cost</h3>'+econ.map(x=>bar(names[x],s[x])).join('')+line('Peak U.S. stress',round(s.high))+line('Truce',s.truce)+line('U.S. chip policy',gpuNames[s.gpu])+mineralNames.map((m,j)=>line(m,round(s.lost[j])+' supply days lost')).join('')+note('Supply days lost are cumulative shortfalls in U.S. inflow before drawing down inventories. Domestic chip performance depends on the timing of investment and U.S. restrictions.')+call('log','Review log')+' '+btn('reset()','Play again','primary'))
+ }
+}
+

@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pacific Pressure | U.S.–China trade war</title><link rel="stylesheet" href="style.css"><link rel="icon" href="mark.svg"></head><body>
+<header><div class="wrap top"><div class="brand"><img src="mark.svg" width="44" height="44" alt=""><div><b>PACIFIC PRESSURE</b><small>U.S.–CHINA TRADE WAR</small></div></div>
+<nav id="nav"></nav><div class="inline tools"><div id="side"></div><div id="tools"></div></div></div></header>
+<main class="wrap">
+<section class="clock card"><div class="when"><span id="calendar"></span><b id="date"></b><span id="state"></span></div><div class="progress" id="progress"></div><div class="controls"><button class="quiet" id="auto" onclick="auto=!auto;persist();draw()"></button><button id="play" onclick="toggleRun()"></button><div class="speeds" id="speeds"></div><button class="square" id="speedSkip" onclick="skip()" title="Advance to the next decision" aria-label="Advance to the next decision"></button></div></section>
+<section class="card stats" id="stats" aria-label="National indicators"></section>
+<div id="opening"></div><div id="warning" role="status"></div>
+<div class="mainGrid">
+<section class="map card" id="map"><div class="mapTools"><div id="layers"></div><button id="full" class="square" onclick="zoom()" aria-label="Expand or shrink map"></button></div><div id="atlas"></div><div class="legend" id="legend"></div></section>
+<section class="card desk" id="desk"></section>
+<section class="card impact" id="impact" hidden></section><section class="card news" id="news"></section><section class="card hill" id="hill"></section>
+</div>
+<footer><span>Pacific Pressure &nbsp; / &nbsp; Fictional 2027 campaign</span><button onclick="show('research')">Historical sources & model notes</button></footer>
+</main><dialog id="dialog" aria-labelledby="modalTitle"><div id="modal"></div></dialog>
+<script src="icons.js"></script><script src="research.js"></script><script src="roles.js"></script></body></html>
