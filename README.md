@@ -12,6 +12,12 @@ A three-wave missile defense strategy game. Play either side, manage a fictional
 
 Open `polaris/index.html` directly to skip the library.
 
+### [Last Resort](./last-resort/)
+
+Play the British Prime Minister during a fictional nuclear crisis in Europe. Each decision has a 60-second deadline. News, intelligence updates and shorter requests arrive while you deliberate. A session lasts 7–8 minutes and the clock keeps running while you are away.
+
+Open `last-resort/index.html` directly to skip the library.
+
 ## Adding another game
 
 Create a lowercase folder with an `index.html` and its local assets. Add a relative link and description to the root `index.html` and this list. Keep paths relative so the same files work from a downloaded folder or a static site hosted under a subpath.
