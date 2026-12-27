@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Missile Defence · Games</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#040a14;color:#edf6ff;font:15px system-ui,sans-serif;--mint:#59eed0;--line:#293a50}a,b,summary,output{color:var(--mint)}a{text-decoration:none}button,select,input{font:inherit;color:inherit;background:#112132;padding:10px;border:1px solid #344b64;border-radius:7px;cursor:pointer}button:hover,button.active,select:hover{border-color:var(--mint);color:var(--mint);background:#103039}button:disabled{opacity:.4;cursor:default}
+header,.row,nav,.step{display:flex;align-items:center;gap:9px}header{padding:14px 3%;border-bottom:1px solid var(--line);background:#08121d}strong{font-size:21px;letter-spacing:4px}header svg{margin-left:8px}.push{margin-left:auto}main{max-width:1550px;margin:auto;display:grid;grid-template-columns:325px 1fr;gap:24px;padding:24px 3%;align-items:center}
+aside,dialog,.card{background:#0b1624;border:1px solid var(--line);border-radius:14px;padding:20px;color:inherit}aside{display:grid;gap:16px}small{font:600 11px monospace;letter-spacing:1px;color:#99afc8;text-transform:uppercase}h1,h2,h3,p{margin:0}h1{font-size:23px}h2{font-size:18px}p{font-size:13px;color:#adc1d7;line-height:1.5}select,.wide{width:100%}nav button{flex:1;font-size:13px}nav{margin-top:7px}.go{background:var(--mint);color:#062022;padding:14px;font-weight:700;width:100%}.plain{border:none;background:none;font-size:13px;color:#acc4d9}.line{border-bottom:1px solid var(--line);padding:9px 0;font-size:14px}.line span:last-child,.step{margin-left:auto}.step button{padding:3px 9px}.step{white-space:nowrap}
+section{min-width:0;position:relative;text-align:center}canvas{display:block;width:100%;height:clamp(390px,61vh,760px);cursor:grab;touch-action:none}.zoom{position:absolute;right:0;top:24%;display:grid;gap:7px}#objectives{max-width:550px;margin:-46px auto 14px;position:relative;padding:13px}#detail{margin-top:8px}.stats{display:flex;justify-content:space-evenly;max-width:740px;margin:auto;padding:14px}.stats div{flex:1}.stats div+div{border-left:1px solid var(--line)}.stats b{font-size:22px;display:block}
+dialog{width:min(760px,96vw);max-height:92dvh;background:#0c1828}dialog::backdrop{background:#020712cc}dialog p,dialog h2,details{margin:13px 0}dialog .go{position:sticky;bottom:0;margin-top:15px}#plan~.go{position:static}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.grid .card{padding:12px;background:#102032}.grid label{font-size:13px;color:#b1c6dc}input{width:100%;margin-top:6px;accent-color:var(--mint)}input:invalid{border-color:#ff836a}summary{cursor:pointer}.danger{color:#ff8c75}#status{color:var(--mint)}.rule{border-top:1px solid var(--line);padding-top:12px}
+@media(max-width:860px){main{display:flex;flex-direction:column-reverse;padding:16px;gap:12px}aside,section{width:100%}canvas{height:clamp(320px,90vw,480px)}.grid{grid-template-columns:1fr}#costs{grid-template-columns:1fr 1fr}header{flex-wrap:wrap}strong{font-size:16px;letter-spacing:2px}header button,header a{font-size:12px;padding:7px}.stats b{font-size:17px}.stats p{font-size:11px}#objectives{margin-top:-16px}dialog{padding:14px}.line{font-size:13px}nav button{padding:9px 4px}.zoom button{padding:7px}}
+@media(max-width:535px){header{gap:7px;padding:10px 14px}header svg{margin-left:0;width:23px}strong{font-size:15px;letter-spacing:1px;flex:1 0 calc(100% - 30px)}header a{order:1;padding-left:0}header button{order:2}}
+@media(max-width:1150px){.zoom{top:24px;display:flex}.zoom button{min-width:32px;padding:6px}}
+@media(max-width:370px){#regions p{font-size:11px}.line{font-size:12px}}
+#plan h3+small{display:block;letter-spacing:.4px;margin:4px 0;color:var(--mint)}
+</style>
+<header><a href="../index.html">‹ Games</a><svg width="30" height="34" viewBox="0 0 30 34" fill="none" stroke="#59eed0" stroke-width="2" aria-hidden="true"><path d="M15 2 28 7v8Q28 25 15 32Q2 25 2 15V7Z"/><path d="M7 20Q10 12 21 11"/><circle cx="21" cy="11" r="2" fill="#59eed0"/></svg><strong>MISSILE DEFENCE</strong><button class="push" onclick="settings()">Settings</button><button onclick="help()">How to play</button></header>
+<main><aside id="panel"></aside><section>
+<div class="row"><small id="status"></small><small class="push" id="wave"></small></div>
+<canvas id="map" aria-label="Pacific globe with ground-based interceptor sites in Alaska and California"></canvas>
+<div class="zoom"><button onclick="zoom(1.15)">+</button><button onclick="zoom(.87)">−</button><button title="Reset globe" onclick="home()">◎</button></div>
+<div id="objectives" class="card"><small>Target range · game tiles</small><nav id="regions"></nav><p id="detail"></p></div>
+<div class="card stats" id="stats"></div></section></main>
+<dialog id="modal"></dialog>
+<script>
+const $=id=>document.getElementById(id)
+const eras=['Pre–Golden Dome','Golden Dome buildout','Full expansion'],regions=['Near','Middle','Far']
+// One physical origin per base. The three game bands have separate inventories.
+const greely={name:'Fort Greely',state:'Alaska',point:[-146,64]}
+const vandenberg={name:'Vandenberg',state:'California',point:[-120.5,34.8]}
+const batteries=[greely,greely,vandenberg]
+const plans=[[[0,0,0],[1,3,0],[0,0,0],0],[[1,2,0],[1,4,0],[0,0,0],1],[[1,2,0],[1,4,2],[1,2,0],2]]
+const descriptions=[
+ 'One Guard battery and ground radar at Fort Greely, Alaska.',
+ 'Two batteries at Fort Greely. Orbital Relay improves detection and response time.',
+ 'Fort Greely and Vandenberg field three batteries with Relay and Horizon support.'
+]
+const basePrice=[784,12.6,25.2,47.2,100,1000,150],prices=basePrice.slice()
+const labels=['Radar project','Guard unit','Horizon unit','Relay satellite','Battery setup','Extra budget','Per wave']
+const defaults=[7,10,2,2,4,75],fields=[['Standard range',3,12,1],['Long-range reach',6,15,1],['Flight pace',1,3,.25],['Response delay',0,5,.25],['Interceptor reach',1,7,1],['Base accuracy (%)',30,95,1]]
+let params=defaults.slice(),side=0,era=0,round=1,wins=0,region=1,net,draft,stock,bank,running=false,historyLog=[],results=[],frame,clock=0
+const usd=v=>(v<0?'−':'')+'$'+Math.abs(v).toLocaleString('en-US',{maximumFractionDigits:2})+'M'
+const pct=v=>Math.round(v*100)+'%'
+function counts(b){let a=b.slice(0,3);return [0,1,2].map(j=>a.reduce((v,row)=>v+row[j],0)).concat(b[3],a.filter(row=>row[1]+row[2]).length)}
+const cost=b=>+counts(b).reduce((v,n,i)=>v+n*prices[i],0).toFixed(2)
+const balance=b=>+(cost(plans[era])+prices[5]+prices[6]*(round-1)-cost(b)).toFixed(2)
+function model(z=region,b=net){
+ const [standard,extended,pace,delay,reach,accuracy]=params
+ const [launch,long,short]=side?stock:[2+era+round,1+era,2+era+round]
+ const distance=[5,7,9][z],duration=distance/pace,windowTime=duration-Math.max(0,delay-.35*b[3])
+ const n=Math.min(launch*2,(distance<=extended?long:0)+(distance<=standard?short:0))
+ const excluded=Math.min(launch*2,long+short)-n
+ let miss=.88**b[3],pool=[]
+ b.slice(0,3).forEach(([rad,g,h],i)=>{
+  const gap=1+2*Math.abs(i-z)
+  miss*=(1-[.78,.42,.14][Math.abs(i-z)])**rad
+  for(let type=0;type<2;type++){
+   const slack=reach+type*2-gap
+   if(slack<0||windowTime<=0)continue
+   const p=Math.min(.99,accuracy/100+.06*type)*(.55+.45*Math.min(1,windowTime/2))*(.7+.3*Math.min(1,slack/3))
+   for(let j=0;j<Math.min(n,type?h:g);j++)pool.push({p,i,type})
+  }
+ })
+ pool.sort((a,b)=>b.p-a.p)
+ const d=1-miss,shots=Math.min(n,pool.length)
+ let expected=0,dist=[1]
+ for(let t=0;t<n;t++){
+  let next=Array(t+2).fill(0)
+  dist.forEach((v,j)=>{expected+=v*d*(pool[j]?.p||0);next[j]+=v*(1-d);next[j+1]+=v*d})
+  dist=next
+ }
+ const p=pool.slice(0,n).reduce((v,q)=>v+q.p,0)/Math.max(1,shots)
+ return {n,d,p,shots,distance,windowTime,excluded,pool,expected,seconds:3+duration*.48}
+}
+function reset(){net=structuredClone(plans[era]);stock=[2+era,1+era,2+era];bank=6;round=1;wins=0;historyLog=[];render()}
+const row=(label,value)=>'<div class="row line">'+label+'<span>'+value+'</span></div>'
+const units=['Launchers','Long-range units','Standard units'],fees=[2,3,1]
+function step(label,value,action,disabled){
+ return '<div class="row line">'+label+'<div class="step"><button '+(!value?'disabled':'')+' onclick="'+action+'-1)">−</button>'+value+'<button '+(disabled?'disabled':'')+' onclick="'+action+'1)">+</button></div></div>'
+}
+function change(i,k){bank-=fees[i]*k;stock[i]+=k;render()}
+function render(){
+ const m=model()
+ $('panel').innerHTML='<div class="row"><h1>Mission control</h1><button class="push" title="Restart" onclick="reset()">↻</button></div><small>Scenario</small><select aria-label="Scenario" onchange="era=+this.value;reset()">'+eras.map((e,i)=>'<option value="'+i+'" '+(i===era?'selected':'')+'>'+e+'</option>').join('')+'</select><p>'+descriptions[era]+'</p><div><small>Play as</small><nav>'+['United States','North Korea'].map((s,i)=>'<button class="'+(i===side?'active':'')+'" onclick="if(side!='+i+'){side='+i+';reset()}">'+s+'</button>').join('')+'</nav></div><div class="rule"><div class="row"><h2>'+(side?'Offence':'Defence network')+'</h2><b class="push">'+(side?bank+' pts':usd(balance(net)))+'</b></div>'+(side?units.map((s,i)=>step(s+' · '+fees[i]+' pt',stock[i],'change('+i+',',bank<fees[i])).join(''):net.slice(0,3).map(([r,g,h],i)=>row(regions[i]+' · '+batteries[i].state,r+' radar · '+g+' G · '+h+' H')).join(''))+'</div><button onclick="planner()">'+(side?'View defence network':'Plan sites & budget')+'</button><button id="run" class="go" onclick="run()"><span aria-hidden="true">&#9654;&#65038;</span> Run simulation</button><button class="plain" onclick="info()">Programs, costs & assumptions</button>'
+ $('regions').innerHTML=regions.map((s,i)=>'<button class="'+(i===region?'active':'')+'" onclick="region='+i+';render()">'+s+'<p>'+model(i).distance+' tiles · '+model(i).n+' ready</p></button>').join('')
+ $('status').textContent='● Planning phase'
+ $('wave').textContent='Wave '+round+' / 3'
+ $('detail').textContent=!side&&balance(net)<0?'Over budget · adjust sites or funding':!m.n?'No units in range':!m.d?'No sensor coverage':m.windowTime<=0?'Response too late':!m.shots?'No interceptor in reach':m.expected.toFixed(1)+' expected stops of '+m.n+' · '+m.windowTime.toFixed(2)+' ticks available'
+ $('stats').innerHTML=[['Detection',pct(m.d)],['Intercept / shot',m.p&&m.d?pct(m.p):'—'],['Incoming',m.n]].map(([l,v])=>'<div><p>'+l+'</p><b>'+v+'</b></div>').join('')
+ $('run').disabled=!m.n||(!side&&balance(net)<0)
+ draw()
+}
+function popup(body,button='Done',action=''){
+ $('modal').innerHTML=body+'<button class="go" id="done" onclick="document.getElementById(\'modal\').close();'+action+'">'+button+'</button>'
+ if(!$('modal').open)$('modal').showModal()
+ $('modal').scrollTop=0
+}
+function planner(){
+ draft=structuredClone(net)
+ popup('<h1>Site planner</h1><p>'+descriptions[era]+'</p><div id="plan"></div><p>Guard uses the reach and accuracy in Settings. Horizon adds two tiles and six percentage points. Relay reduces delay by 0.35 ticks and adds an independent 12% detection chance.</p><button class="plain" onclick="document.getElementById(\'modal\').close()">Discard changes</button>',side?'Close':'Apply plan',side?'':'net=draft;render()')
+ paint()
+}
+function adjust(i,j,k){if(i===3)draft[3]+=k;else draft[i][j]+=k;paint()}
+function paint(){
+ function item(i,j,label,idx,locked=false){
+  const v=i===3?draft[3]:draft[i][j]
+  const fee=prices[idx]+(i<3&&j&&!(draft[i][1]+draft[i][2])?prices[4]:0)
+  return locked?row(label,'Locked'):side?row(label,v):step(label+'<br>'+usd(prices[idx]),v,'adjust('+i+','+j+',',fee>balance(draft)+.00001)
+ }
+ $('plan').innerHTML=row('Network cost',usd(cost(net))+' → '+usd(cost(draft)))+row('Remaining',usd(balance(draft)))+'<p>Each range band has its own battery. Its first interceptor adds '+usd(prices[4])+' for setup. Removing the last refunds it. Radar works independently.</p>'+item(3,0,'Relay',3,!era)+'<div class="grid">'+regions.map((r,i)=>{
+  const a=model(i),b=model(i,draft)
+  return '<div class="card"><h3>'+r+'</h3><small>'+batteries[i].name+' · '+batteries[i].state+'</small>'+item(i,0,'Radar',0)+item(i,1,'Guard',1)+item(i,2,'Horizon',2,era<2)+'<p>Detection '+pct(a.d)+' → '+pct(b.d)+'<br>Expected stops of '+b.n+'</p><b>'+a.expected.toFixed(2)+' → '+b.expected.toFixed(2)+'</b></div>'
+ }).join('')+'</div>'
+ $('done').disabled=!side&&balance(draft)<0
+}
+function totals(){
+ $('comparison').innerHTML=plans.map((b,i)=>row(eras[i]+'<br><small>'+counts(b).join(' / ')+'</small>','<b>'+usd(cost(b))+'</b><br>'+(i?'+'+usd(cost(b)-cost(plans[i-1])):'Baseline'))).join('')+'<p>Current network '+usd(cost(net))+' · '+usd(balance(net))+' remaining</p>'
+ render()
+}
+function settings(){
+ popup('<small>Illustrative procurement · USD millions</small><h1>Golden Dome scenarios</h1><p>Preset totals and changes from the previous stage. Counts show radar / Guard / Horizon / Relay / batteries.</p><div id="comparison"></div><div id="costs" class="grid">'+labels.map((l,i)=>'<label>'+l+'<input type="number" min="'+(i<4?1:0)+'" max="100000" step=".01" value="'+prices[i]+'" oninput="if(this.value&&this.validity.valid){prices['+i+']=+this.value;totals()}" onchange="this.value=prices['+i+']"></label>').join('')+'</div><p>Mixed historical proxies and fictional assumptions. See Programs, costs & assumptions for sources.</p><button onclick="prices=basePrice.slice();settings()">Reset costs</button><details><summary>Performance & game inventory</summary><p>Distances are fictional board spaces. Select the offence side to adjust stock.</p>'+fields.concat(side?[[units[1],0,30,1],[units[2],0,30,1]]:[]).map(([name,min,max,step],i)=>'<p>'+name+' <output>'+(i<6?params[i]:stock[i-5])+'</output><input aria-label="'+name+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+(i<6?params[i]:stock[i-5])+'" oninput="'+(i<6?'params['+i+']':'stock['+(i-5)+']')+'=+this.value;this.previousElementSibling.value=this.value;render()"></p>').join('')+'<button onclick="params=defaults.slice();settings()">Restore performance</button><p>Flight ticks equal distance divided by pace. Available time subtracts response delay after Relay bonuses. Reach must cover 1, 3 or 5 tiles locally, next door or two spaces away. Radar detection is 78%, 42% or 14% respectively. Sensors roll independently.</p><p>Shot accuracy is multiplied by a time factor rising from 55% to 100% across two available ticks and a reach factor rising from 70% to 100% across three extra tiles. Expected stops weight shots by the probability of detecting enough units to use them.</p></details>')
+ totals()
+}
+function info(){
+ popup('<small>Public background · Fictional gameplay</small><h1>Programs & costs</h1><p>Hwasong-14, -15, -17, -18 and -19 are North Korean missile designations. The US deploys <a href="https://missilethreat.csis.org/system/gmd/" target="_blank" rel="noopener">Ground-Based Interceptors</a> at Fort Greely, Alaska, and Vandenberg Space Force Base, California. The globe marks their approximate locations. All interceptors launch from land.</p><p>Guard and Horizon are fictional. Their numbers, ranges and odds are game rules. Relay satellites help detect launches and never fire interceptors.</p><p>The <a href="https://www.whitehouse.gov/presidential-actions/2025/01/the-iron-dome-for-america/" target="_blank" rel="noopener">January 2025 directive</a> called for a layered architecture. The three scenarios and flight paths are hypothetical. The globe uses simplified land outlines from <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a>.</p><h2>Historical proxies</h2><p><a href="https://en.wikipedia.org/wiki/Long_Range_Discrimination_Radar" target="_blank" rel="noopener">Radar project</a> · $784M contract in 2015.</p><p><a href="https://en.wikipedia.org/wiki/Terminal_High_Altitude_Area_Defense" target="_blank" rel="noopener">THAAD</a> · $12.6M per FY2017 unit as a Guard proxy.</p><p><a href="https://www.sda.mil/space-development-agency-makes-awards-to-build-54-tranche-2-tracking-layer-satellites/" target="_blank" rel="noopener">Tracking Layer Tranche 2</a> · up to $2.549B for 54 satellites in 2024, averaging $47.2M including program work.</p><p>Horizon at twice Guard, setup costs and funding are invented. Estimates omit inflation, operations, maintenance and replenishment. They price the game board only.</p>')
+}
+function help(){
+ popup('<h1>Win two of three waves</h1><p>As the US, stop every incoming unit. As North Korea, get one through. Select Near, Middle or Far to choose a fictional board distance. Drag the globe to rotate it. The amber ring marks the US objective.</p><p>Green triangles mark ground batteries. The Near and Middle batteries share Fort Greely in Alaska. The Far battery uses Vandenberg in California. Blue rings show radar. The range bands affect gameplay only.</p><p>Use Plan sites & budget to buy radar, Guard (G), Horizon (H) or Relay. The strongest eligible shot fires first, one shot per detected unit. The dashboard averages accuracy across eligible shots up to the incoming count.</p><p>On offence, allocate points to launchers and units. Each launcher holds two. Long-range units go first. Equipment refreshes after each wave, unused funds carry over and you gain the per-wave allowance or three offence points. Changing sides or stages restarts play.</p>')
+}
+function run(){
+ if(running){cancelAnimationFrame(frame);finish();return}
+ running=true
+ const m=model()
+ let used=0
+ results=Array.from({length:m.n},()=>{
+  const seen=Math.random()<m.d,q=seen?m.pool[used++]:null
+  return {seen,shot:!!q,hit:!!q&&Math.random()<q.p,site:q?.i,type:q?.type}
+ })
+ document.querySelectorAll('header button,aside button,select,nav button').forEach(el=>el.disabled=el.id!=='run')
+ $('run').textContent='Skip to results'
+ clock=0;home();$('map').scrollIntoView({block:'nearest'})
+ const t0=performance.now()
+ function tick(t){
+  clock=(t-t0)/1000
+  $('status').textContent=clock<m.seconds*.3?'Launch sequence':clock<m.seconds*.72?'Tracking':'Engagement'
+  draw()
+  if(clock>m.seconds*1.2+m.n*.24)finish()
+  else frame=requestAnimationFrame(tick)
+ }
+ frame=requestAnimationFrame(tick)
+}
+function finish(){
+ running=false
+ document.querySelectorAll('header button').forEach(el=>el.disabled=false)
+ const n=results.length,hit=results.filter(a=>a.hit).length,win=side?n>hit:n===hit
+ wins+=Number(win);historyLog.push([n,hit]);render()
+ const total=historyLog.reduce((v,a)=>v+a[0],0),stops=historyLog.reduce((v,a)=>v+a[1],0)
+ popup('<small>Wave '+round+' / 3 · '+eras[era]+'</small><h1>'+(win?'Wave won':'Wave lost')+'</h1><p>'+(n-hit)+' of '+n+' got through.</p>'+row('Objective',regions[region])+row('Out of range',model().excluded)+row('Detected',results.filter(a=>a.seen).length)+row('Guard / Horizon fired',[0,1].map(i=>results.filter(a=>a.type===i).length).join(' / '))+row('Intercepted',hit)+row('Waves won',wins+' / '+round)+row('Campaign intercept rate',pct(stops/total))+'<h2>'+(round===3?'Campaign '+(wins>=2?'won':'lost'):'Next wave · +'+(side?'3 points':usd(prices[6])))+'</h2>',round===3?'Play again':'Next wave',round===3?'reset()':'advance()')
+}
+function advance(){round++;bank+=3;render();$('panel').scrollIntoView({block:'nearest'})}
+$('modal').oncancel=e=>{if($('done').textContent==='Next wave'||$('done').textContent==='Play again')e.preventDefault()}
+const canvas=$('map'),ctx=canvas.getContext('2d'),pi=Math.PI,rad=pi/180
+const centre={lon:190,lat:53}
+let {lon,lat}=centre
+let scale=1,drag,w,h,x,y,r
+const mint='#54f3cd',red='#ff7769'
+// Generalised Natural Earth 1:110m land outlines (public domain, naturalearthdata.com).
+const coast=[
+ [[-59.6,-80],[-60.2,-81],[-66.3,-80.3],[-60.6,-79.6],[-59.6,-80]],
+ [[-159.2,-79.5],[-161.1,-79.6],[-163.7,-78.6],[-161.2,-78.4],[-159.2,-79.5]],
+ [[-45.2,-78],[-43.3,-80],[-54.2,-80.6],[-48.7,-78],[-45.2,-78]],
+ [[-122.6,-73.7],[-119.9,-73.7],[-118.7,-73.5],[-120.2,-74.1],[-122.6,-73.7]],
+ [[-101.7,-71.7],[-96.2,-72.5],[-102.3,-71.9],[-101.7,-71.7]],
+ [[-68.5,-71],[-68.8,-72.2],[-71.1,-72.5],[-75,-71.7],[-72.1,-71.2],[-71.7,-69.5],[-70.3,-68.9],[-68.5,-71]],
+ [[-57.2,-63.5],[-62,-64.8],[-62.1,-66.2],[-65.7,-68],[-61.8,-70.7],[-60.8,-73.7],[-70.6,-76.6],[-77.2,-76.7],[-73.7,-77.9],[-77.9,-78.4],[-78,-79.2],[-58.2,-83.2],[-49.8,-81.7],[-42.8,-82.1],[-28.5,-80.3],[-29.7,-79.3],[-35.6,-79.5],[-35.8,-78.3],[-17.5,-75.1],[-15.7,-74.5],[-16.5,-73.9],[-15.4,-73.1],[-6.9,-70.9],[-0.2,-71.6],[7.7,-69.9],[10.8,-70.8],[13.4,-70],[27.1,-70.5],[33.9,-68.5],[38.6,-69.8],[54.5,-65.8],[61.4,-68],[68.9,-67.9],[69.7,-69.2],[67.8,-70.3],[69.1,-70.7],[67.9,-71.9],[69.9,-72.3],[73.9,-69.9],[88,-66.2],[89.7,-67.2],[95.8,-67.4],[99.7,-67.2],[102.8,-65.6],[106.2,-66.9],[113.6,-65.9],[119.8,-67.3],[134.8,-66.2],[135.1,-65.3],[137.5,-67],[145.5,-66.9],[148.8,-68.4],[154.3,-68.6],[161.6,-70.6],[171.2,-71.7],[169.3,-73.7],[166.1,-74.4],[163.6,-76.2],[164.7,-78.2],[167,-78.8],[161.8,-79.2],[159.8,-80.9],[169.4,-83.8],[180,-84.7],[180,-90],[-180,-90],[-180,-84.7],[-179.1,-84.1],[-170,-83.9],[-158.1,-85.4],[-143.1,-85],[-153.6,-83.7],[-152.9,-82],[-156.8,-81.1],[-150.6,-81.3],[-146.4,-80.3],[-155.3,-79.1],[-158.1,-78],[-158.4,-76.9],[-151.3,-77.4],[-146.1,-76.5],[-146.2,-75.4],[-135.2,-74.3],[-113.9,-73.7],[-107.6,-75.2],[-100.1,-74.9],[-102.5,-74.1],[-103.7,-72.6],[-96.3,-73.6],[-90.1,-73.3],[-89.2,-72.6],[-74.9,-73.9],[-67.4,-72.5],[-68.5,-69.7],[-67.7,-67.3],[-63,-64.6],[-57.2,-63.5]],
+ [[-69.3,-52.5],[-65,-54.7],[-69.2,-55.5],[-74.7,-52.8],[-71.1,-54.1],[-69.3,-52.5]],
+ [[-60,-51.3],[-58,-51.9],[-61.2,-51.9],[-60,-51.3]],
+ [[70.5,-49.1],[68.7,-49.8],[68.9,-48.6],[70.5,-49.1]],
+ [[144.7,-41.2],[148.3,-40.9],[147.9,-43.2],[146,-43.5],[144.7,-41.2]],
+ [[173,-40.9],[174.2,-41.3],[173.1,-43.9],[171.5,-44.2],[169.3,-46.6],[166.7,-46.2],[173,-40.9]],
+ [[172.6,-34.5],[176.8,-37.9],[178.5,-37.7],[175.2,-41.7],[174.9,-39.9],[173.8,-39.5],[174.7,-37.4],[172.6,-34.5]],
+ [[167.1,-22.2],[165.5,-21.7],[164,-20.1],[165,-20.5],[167.1,-22.2]],
+ [[49.2,-12],[50.4,-15.7],[49.7,-15.7],[47.1,-24.9],[45.4,-25.6],[44,-25],[43.3,-22.1],[44.4,-20.1],[44.4,-16.2],[47.7,-14.6],[49.2,-12]],
+ [[143.6,-13.8],[145.4,-15],[146.4,-19],[148.8,-20.4],[153.1,-26.1],[152.9,-31.6],[150,-37.4],[146.3,-39],[145,-37.9],[143.6,-38.8],[140.6,-38],[139.6,-36.1],[138.1,-35.6],[138.2,-34.4],[136.8,-35.3],[137.8,-32.9],[136,-34.9],[134.3,-32.6],[131.3,-31.5],[126.1,-32.2],[123.7,-33.9],[119.9,-34],[118,-35.1],[115,-34.2],[115.7,-31.6],[113.3,-26.1],[114.2,-26.3],[113.4,-24.4],[114.1,-21.8],[114.2,-22.5],[116.7,-20.7],[120.9,-19.7],[125.7,-14.2],[127.1,-13.8],[129.6,-15],[130.6,-12.5],[132.6,-12.1],[132.4,-11.1],[136.5,-11.9],[135.5,-15],[140.2,-17.7],[142.5,-10.7],[143.6,-13.8]],
+ [[127.3,-8.4],[123.5,-10.2],[125.1,-8.7],[127.3,-8.4]],
+ [[117.1,-8.5],[119.1,-8.7],[116.7,-9],[117.1,-8.5]],
+ [[120.7,-8.2],[122.8,-8.6],[119.9,-8.8],[120.7,-8.2]],
+ [[106.1,-5.9],[110.8,-6.5],[115.7,-8.4],[105.4,-6.9],[106.1,-5.9]],
+ [[152.3,-4.3],[150.2,-6.3],[148.3,-5.7],[150.8,-5.5],[151.5,-4.2],[152.3,-4.3]],
+ [[128.1,-2.8],[130.8,-3.9],[127.9,-3.4],[128.1,-2.8]],
+ [[152.2,-3.2],[152.8,-4.8],[150.7,-2.7],[152.2,-3.2]],
+ [[134.1,-1.2],[135.5,-3.4],[138.3,-1.7],[144.6,-3.9],[147.6,-6.1],[147.2,-7.4],[150.7,-10.6],[147.9,-10.1],[144.7,-7.6],[142.6,-9.3],[137.6,-8.4],[138.7,-7.3],[137.9,-5.4],[133.7,-3.5],[133,-4.1],[132,-2.8],[133.7,-2.2],[130.5,-0.9],[132.4,-0.4],[134.1,-1.2]],
+ [[125.2,1.4],[123.7,0.2],[120.2,0.2],[120.9,-1.4],[123.3,-0.6],[121.5,-1.9],[123.2,-5.3],[121.5,-4.6],[121,-2.6],[120.4,-5.5],[119.4,-5.4],[118.8,-2.8],[120,0.6],[125.2,1.4]],
+ [[128.7,1.1],[128.1,0.4],[128.1,-0.9],[127.9,2.2],[128.7,1.1]],
+ [[105.8,-5.9],[102.6,-4.2],[95.3,5.5],[97.5,5.2],[103.8,0.1],[103.4,-0.7],[106.1,-3.1],[105.8,-5.9]],
+ [[117.3,3.2],[119,0.9],[117.8,0.8],[116.1,-4],[110.2,-2.9],[109.1,-0.5],[109.7,2],[113,3.1],[116.7,6.9],[119.2,5.4],[117.3,3.2]],
+ [[126.4,8.4],[125.4,5.6],[123.6,7.8],[121.9,7.2],[123.5,8.7],[125.5,9],[125.4,9.8],[126.4,8.4]],
+ [[81.2,6.2],[79.9,6.8],[80.1,9.8],[81.8,7.5],[81.2,6.2]],
+ [[124.1,11.2],[123,9],[122.4,9.7],[124.1,11.2]],
+ [[119.7,10.6],[117.2,8.4],[119.5,11.4],[119.7,10.6]],
+ [[122,11.4],[123.1,11.6],[122,10.4],[122,11.4]],
+ [[124.3,12.6],[125.8,11],[125,11.3],[124.8,10.1],[124.3,12.6]],
+ [[121.3,18.5],[122.2,18.5],[122.5,17.1],[121.7,14.3],[124,13.8],[124.1,12.5],[120.6,13.9],[121,14.5],[120.1,15],[119.9,16.4],[121.3,18.5]],
+ [[-76.2,17.9],[-77.2,17.7],[-78.3,18.2],[-76.2,17.9]],
+ [[-73.4,19.6],[-70,19.6],[-68.3,18.6],[-71.4,17.6],[-74.5,18.3],[-72.3,18.7],[-73.4,19.6]],
+ [[110.3,18.7],[108.7,18.5],[108.6,19.4],[110.8,20.1],[110.3,18.7]],
+ [[-82.3,23.2],[-78.3,22.5],[-74.2,20.3],[-77.8,19.9],[-77.1,20.4],[-78.7,21.6],[-81.8,22.6],[-85,21.9],[-82.3,23.2]],
+ [[121.5,25.3],[120.7,22],[120.1,23.6],[121.5,25.3]],
+ [[134.6,34.1],[134.2,33.2],[132.4,33],[132.9,34.1],[134.6,34.1]],
+ [[15.5,38.2],[15.1,36.6],[12.4,37.6],[12.6,38.1],[15.5,38.2]],
+ [[9.2,41.2],[9.7,39.2],[8.8,38.9],[8.2,41],[9.2,41.2]],
+ [[141.9,39.2],[140.3,35.1],[135.8,33.5],[135.1,34.6],[131,33.9],[132,33.1],[131.3,31.5],[130.2,31.4],[129.4,33.3],[132.6,35.4],[135.7,35.5],[136.7,37.3],[137.4,36.8],[139.4,38.2],[139.9,40.6],[141.4,41.4],[141.9,39.2]],
+ [[9.4,43],[9.2,41.4],[8.5,42.3],[9.4,43]],
+ [[143.9,44.2],[145.3,44.4],[145.5,43.3],[140,41.6],[142,45.6],[143.9,44.2]],
+ [[-123.5,48.5],[-125.7,48.8],[-128.4,50.8],[-125.8,50.3],[-123.5,48.5]],
+ [[-55.4,51.6],[-56.8,49.8],[-53.5,49.2],[-53.1,46.7],[-54.2,46.8],[-54.2,47.8],[-55.4,46.9],[-59.3,47.6],[-57.4,50.7],[-55.4,51.6]],
+ [[-133.1,53.4],[-131.7,54.1],[-131.2,52.2],[-133.1,53.4]],
+ [[142.2,54.2],[144.7,49],[143.2,49.3],[142.6,47.9],[143.5,46.1],[142.7,46.7],[142.1,46],[142.2,54.2]],
+ [[-6.8,52.3],[-10,51.8],[-9.2,52.9],[-9.7,53.9],[-6.7,55.2],[-5.7,54.6],[-6.8,52.3]],
+ [[12.4,56.1],[12.1,54.8],[10.9,55.8],[12.4,56.1]],
+ [[-152.1,57.6],[-154,56.7],[-154.7,57.5],[-152.1,57.6]],
+ [[-3,58.6],[-4.1,57.6],[-2,57.7],[-3.1,56],[1.7,52.7],[1.4,51.3],[-5.2,50],[-3.4,51.4],[-5.3,52],[-4.2,52.3],[-4.6,53.5],[-2.9,54],[-4.8,54.8],[-5,55.8],[-5.6,55.3],[-6.1,56.8],[-5,58.6],[-3,58.6]],
+ [[-81.9,62.7],[-83.1,62.2],[-84,62.5],[-83.3,62.9],[-81.9,62.7]],
+ [[-171.7,63.8],[-170.5,63.7],[-168.7,63.3],[-169.5,63],[-171.7,63.8]],
+ [[-87.2,63.5],[-85,65.2],[-80.1,63.7],[-87.2,63.5]],
+ [[-14.5,66.5],[-13.6,65.1],[-18.7,63.5],[-22.8,64],[-21.8,64.4],[-24,64.9],[-22.2,65.4],[-24.3,65.6],[-14.5,66.5]],
+ [[-75.1,68],[-77,67.1],[-77.2,67.6],[-75.1,68]],
+ [[-175,66.6],[-171.9,66.9],[-169.9,66],[-172.5,65.4],[-173,64.3],[-178.7,66.1],[-180,65],[-180,69],[-175,66.6]],
+ [[-95.6,69.1],[-96.3,68.8],[-99.8,69.4],[-98.2,70.1],[-95.6,69.1]],
+ [[-177.6,71.3],[-180,70.8],[-180,71.5],[-177.6,71.3]],
+ [[-90.5,69.5],[-90.6,68.5],[-89.2,69.3],[-87.4,67.2],[-85.5,69.9],[-82.6,69.7],[-81.3,69.2],[-82,68.1],[-81.3,67.6],[-83.3,66.4],[-85.8,66.6],[-87.3,64.8],[-93.2,62],[-94.7,58.9],[-93.2,58.8],[-92.3,57.1],[-82.3,55.1],[-82.1,53.3],[-79.9,51.2],[-78.6,52.6],[-79.8,54.7],[-76.5,56.5],[-78.5,58.8],[-77.3,59.9],[-78.1,62.3],[-73.8,62.4],[-69.6,61.1],[-69.3,59],[-67.6,58.2],[-64.6,60.3],[-61.4,57],[-61.8,56.3],[-57.3,54.6],[-55.7,52.1],[-60,50.2],[-66.4,50.2],[-71.1,46.8],[-65.1,49.2],[-64.2,48.7],[-65.1,48.1],[-64.5,46.2],[-61.5,45.9],[-60.5,47],[-59.8,45.9],[-65.4,43.5],[-66.2,44.5],[-64.4,45.3],[-67.1,45.1],[-70.7,43],[-70,41.6],[-73.7,40.9],[-71.9,40.9],[-74,40.8],[-74.9,38.9],[-75.5,39.5],[-75.1,38.4],[-75.9,37.2],[-76.3,39.2],[-77,38.2],[-75.7,35.6],[-81.3,31.4],[-80.4,25.2],[-81.7,25.9],[-84.1,30.1],[-89.2,30.3],[-90.2,29.1],[-93.8,29.7],[-96.6,28.3],[-97.9,22.4],[-96.3,19.3],[-94.4,18.1],[-92,18.7],[-90.8,19.3],[-90.3,21],[-87.1,21.5],[-88.9,15.9],[-83.4,15.3],[-83.8,11.1],[-81.4,8.8],[-79.6,9.6],[-76.8,8.6],[-74.9,11.1],[-71.8,12.4],[-71.7,9.1],[-71.4,11],[-69.9,12.2],[-68.2,10.6],[-61.9,10.7],[-62.4,9.9],[-57.1,6],[-54,5.8],[-51.3,4.2],[-50,1.7],[-50.4,-0.1],[-48.6,-0.2],[-48.6,-1.2],[-47.8,-0.6],[-44.9,-1.6],[-44.6,-2.7],[-40,-2.9],[-35.6,-5.1],[-34.7,-7.3],[-38.7,-13.1],[-40.9,-21.9],[-47.6,-24.9],[-48.9,-28.7],[-53.8,-34.4],[-56.2,-34.9],[-58.4,-33.9],[-56.8,-36.9],[-59.2,-38.7],[-62.3,-38.8],[-62.7,-41],[-65.1,-41.1],[-65,-42.1],[-63.5,-42.6],[-65.2,-43.5],[-65.6,-45],[-67.3,-45.6],[-67.6,-46.3],[-65.6,-47.2],[-66,-48.1],[-69.1,-50.7],[-68.2,-52.3],[-70.8,-52.9],[-71,-53.8],[-74.9,-52.3],[-75.6,-48.7],[-74.1,-46.9],[-75.6,-46.6],[-74.4,-44.1],[-73.2,-44.5],[-72.7,-42.4],[-74.3,-43.2],[-73.2,-39.3],[-73.6,-37.2],[-71.4,-32.4],[-70.2,-19.8],[-71.5,-17.4],[-76,-14.6],[-79.8,-7.2],[-81.2,-6.1],[-81.4,-4.7],[-79.8,-2.7],[-81,-2.2],[-80.9,-1.1],[-77.1,3.8],[-78.2,8.3],[-79.6,8.9],[-80.9,7.2],[-85.7,9.9],[-87.5,13.3],[-91.2,13.9],[-94.7,16.2],[-96.6,15.7],[-103.5,18.3],[-105.5,19.9],[-106,22.8],[-112.2,29],[-113.1,31.2],[-114.8,31.8],[-114.7,30.2],[-109.4,23.2],[-112.2,24.7],[-112.3,26],[-115.1,27.7],[-114.2,28.6],[-117.3,33],[-120.6,34.6],[-124.4,40.3],[-123.9,45.5],[-124.7,48.2],[-122.6,47.1],[-122.8,49],[-127.4,50.8],[-127.9,52.3],[-134.1,58.1],[-147.1,60.9],[-151.7,59.2],[-150.6,61.3],[-158.4,56],[-164.8,54.4],[-157.7,57.6],[-157,58.9],[-162,58.7],[-161.9,59.6],[-163.8,59.8],[-166.1,61.5],[-164.6,63.1],[-160.8,63.8],[-161.5,64.4],[-160.8,64.8],[-165,64.4],[-168.1,65.7],[-164.5,66.6],[-161.7,66.1],[-166.8,68.4],[-156.6,71.4],[-136.5,68.9],[-128.1,70.5],[-108.9,67.4],[-107.8,67.9],[-108.8,68.3],[-108.2,68.7],[-106.2,68.8],[-101.5,67.6],[-97.7,68.6],[-96.1,68.2],[-96.1,67.3],[-94.2,69.1],[-96.5,70.1],[-95.2,71.9],[-91.5,70.2],[-92.4,69.7],[-90.5,69.5]],
+ [[-114.2,73.1],[-114.7,72.7],[-109.9,73],[-108.2,71.7],[-108.4,73.1],[-106.5,73.1],[-104.5,71],[-101.1,69.6],[-102.7,69.5],[-102.4,68.8],[-113.3,68.5],[-117.3,70],[-112.4,70.4],[-117.9,70.5],[-118.4,70.9],[-116.1,71.3],[-119.4,71.6],[-117.9,72.7],[-114.2,73.1]],
+ [[-104.5,73.4],[-105.4,72.8],[-106.9,73.5],[-105.3,73.6],[-104.5,73.4]],
+ [[-76.3,73.1],[-79.5,72.7],[-80.9,73.3],[-78.1,73.7],[-76.3,73.1]],
+ [[-86.6,73.2],[-85.8,72.5],[-82.3,73.8],[-80.7,72.1],[-77.8,72.7],[-72.2,71.6],[-67,69.2],[-68.8,68.7],[-61.9,66.9],[-63.9,65],[-68,66.3],[-64.7,63.4],[-65,62.7],[-68.8,63.7],[-66.2,61.9],[-74.8,64.7],[-77.7,64.2],[-78.6,64.6],[-77.9,65.3],[-74,65.5],[-72.9,67.7],[-79,70.2],[-84.9,70],[-89.9,71.2],[-89.4,73.1],[-85.8,73.8],[-86.6,73.2]],
+ [[-101.5,73.4],[-97.4,73.8],[-98.1,73],[-96.5,72.6],[-96.7,71.7],[-99.3,71.4],[-102.5,72.5],[-100.4,72.7],[-101.5,73.4]],
+ [[143.6,73.2],[142.1,73.2],[139.9,73.4],[142.1,73.9],[143.6,73.2]],
+ [[-90.5,73.9],[-95.4,72.1],[-96,73.4],[-90.5,73.9]],
+ [[-115.5,73.5],[-123.1,70.9],[-125.9,71.9],[-123.9,73.7],[-124.9,74.3],[-115.5,73.5]],
+ [[150.7,75.1],[149.6,74.7],[146.1,75.2],[146.4,75.5],[150.7,75.1]],
+ [[-93.6,75],[-94.2,74.6],[-96.8,74.9],[-94.9,75.6],[-93.6,75]],
+ [[145.1,75.6],[139,74.6],[137,75.3],[138.8,76.1],[145.1,75.6]],
+ [[-102.6,76.3],[-97.7,76.3],[-98.2,75],[-102.5,75.6],[-102.6,76.3]],
+ [[-110.5,76.4],[-105.7,75.5],[-112.2,74.4],[-113.9,74.7],[-111.8,75.2],[-117.7,75.2],[-115.4,76.5],[-109.1,75.5],[-110.5,76.4]],
+ [[57.5,70.7],[53.7,70.8],[51.5,72],[55.6,75.1],[68.9,76.5],[58.5,74.3],[55.4,72.4],[57.5,70.7]],
+ [[-94.7,77.1],[-89.2,75.6],[-81.1,75.7],[-79.8,74.9],[-89.8,74.5],[-97.1,76.8],[-94.7,77.1]],
+ [[-116.2,77.6],[-117.1,76.5],[-122.9,76.1],[-119.1,77.5],[-116.2,77.6]],
+ [[104.4,77.7],[114.1,75.8],[109.4,74.2],[123.2,73],[123.3,73.7],[127,73.6],[131.3,70.8],[132.3,71.8],[139.9,71.5],[139.1,72.4],[140.5,72.8],[149.5,72.2],[153,70.8],[159,70.9],[160.9,69.4],[167.8,69.6],[169.6,68.7],[170.8,69],[170.5,70.1],[175.7,69.9],[180,69],[180,65],[177.4,64.6],[179.2,62.3],[173.7,61.7],[170.3,59.9],[168.9,60.6],[163.5,59.9],[162,58.2],[163.2,57.6],[162.1,54.9],[156.8,51],[155.4,55.4],[155.9,56.8],[163.7,61.1],[164.5,62.6],[160.1,60.5],[159.3,61.8],[156.7,61.4],[154.2,59.8],[155,59.1],[142.2,59],[135.1,54.7],[138.2,53.8],[139.9,54.2],[141.4,52.2],[140.1,48.4],[138.2,46.3],[134.9,43.4],[132.3,43.3],[127.5,39.8],[129.5,36.8],[129.1,35.1],[126.5,34.4],[126.1,36.7],[126.9,36.9],[124.7,38.1],[125.3,39.6],[121.1,38.9],[122.2,40.4],[121.6,40.9],[118,39.2],[117.5,38.7],[118.9,37.4],[122.4,37.5],[119.2,34.9],[121.9,31.7],[121.7,28.2],[115.9,22.8],[110.8,21.4],[110.4,20.3],[108.5,21.7],[105.9,19.8],[109.3,13.4],[109.2,11.7],[105.2,8.6],[105.1,9.9],[100.1,13.4],[99.2,9.2],[103,5.5],[104.2,1.3],[101.4,2.8],[100.1,6.5],[98.3,7.8],[98.8,11.4],[97.2,16.9],[95.4,15.7],[94.2,16],[94.3,18.2],[91.4,22.8],[87,21.5],[86.5,20.2],[80.3,15.9],[79.9,10.4],[77.5,8],[73.5,16],[72.6,21.4],[70.5,20.9],[66.4,25.4],[57.4,25.7],[56.5,27.1],[54.7,26.5],[51.5,27.9],[50.1,30.1],[48,30],[50.8,24.8],[51.6,25.8],[51.8,24],[54,24.1],[56.4,26.4],[56.8,24.2],[59.8,22.3],[57.7,18.9],[55.3,17.2],[43.5,12.6],[42.6,16.8],[34.6,28.1],[34.9,29.5],[33.9,27.6],[32.4,29.9],[35.5,23.1],[36.9,22],[37.5,18.6],[43.3,12.4],[42.7,11.7],[44.6,10.4],[51.1,12],[51,10.6],[47.7,4.2],[40.3,-2.6],[39.2,-4.7],[38.8,-6.5],[40.5,-10.8],[40.8,-14.7],[39.5,-16.7],[34.8,-19.8],[35.6,-23.7],[32.6,-25.7],[32.2,-28.8],[28.2,-32.8],[25.8,-33.9],[19.6,-34.8],[18.4,-34.1],[18.2,-31.7],[15.2,-27.1],[14.3,-22.1],[11.8,-18.1],[13.7,-10.7],[11.9,-5],[8.8,-1.1],[9.4,3.7],[8.5,4.8],[5.9,4.3],[4.3,6.3],[-2,4.7],[-9,4.8],[-12.4,7.3],[-16.6,12.2],[-17.6,14.7],[-16.1,18.1],[-17,21.9],[-14.4,26.3],[-9.6,29.9],[-9.3,32.6],[-5.9,35.8],[-2.2,35.2],[1.5,36.6],[9.5,37.4],[11.1,36.9],[10.3,33.8],[19.1,30.3],[21.5,32.8],[28.9,30.9],[31,31.6],[33.8,31],[36,34.6],[36.2,36.7],[27.6,36.7],[26.2,39.5],[29.2,41.2],[33.5,42],[38.3,40.9],[41.7,42],[36.7,45.2],[39.1,47.3],[35,46.3],[36.3,45.1],[33.9,44.4],[32.5,45.3],[33.3,46.1],[30.7,46.6],[27.7,42.6],[28.8,41.1],[22.6,40.3],[24,37.7],[23.1,37.9],[22.5,36.4],[19.4,40.3],[19.5,41.7],[13.1,45.7],[12.3,45.4],[12.6,44.1],[18.5,40.2],[16.9,40.4],[17.1,38.9],[16.1,38],[15.4,40],[8.9,44.4],[6.5,43.1],[3.1,43.1],[3,41.9],[0.8,41],[0.1,38.7],[-2.1,36.7],[-5.4,35.9],[-6.5,36.9],[-8.9,36.9],[-9.4,43],[-1.4,44],[-1.2,46],[-4.6,48.7],[-1.6,48.6],[-1.9,49.8],[1.3,50.1],[4.7,53.1],[8.1,53.5],[8.5,57.1],[10.6,57.7],[10.9,56.5],[9.7,55.5],[10.9,54],[19.7,54.4],[21.3,55.2],[21.6,57.4],[24.1,57],[24.4,58.4],[23.3,59.2],[29.1,60],[22.9,59.8],[21.3,60.7],[21.5,63.2],[25.4,65.1],[22.2,65.7],[21.4,64.4],[17.8,62.7],[17.1,61.3],[18.8,60.1],[16.8,58.7],[15.9,56.1],[12.9,55.4],[10.4,59.5],[8.4,58.3],[5.7,58.6],[5,62],[10.5,64.5],[14.8,67.8],[24.5,71],[28.2,71.2],[31.3,70.5],[30,70.2],[31.1,69.6],[36.5,69.1],[41.1,67.5],[38.4,66],[33.2,66.6],[34.8,65.9],[34.9,64.4],[37,63.8],[37.2,65.1],[39.6,64.5],[40.4,64.8],[39.8,65.5],[42.1,66.5],[43.9,66.1],[44.5,66.8],[43.5,68.6],[46.3,68.3],[46.8,67.7],[45.6,67],[46.3,66.7],[53.7,68.9],[54.5,68.8],[53.5,68.2],[59.9,68.3],[61.1,68.9],[60.6,69.9],[68.5,68.1],[69.2,68.6],[66.9,69.5],[66.7,71],[69.2,72.8],[72.6,72.8],[71.8,71.4],[72.6,69],[73.7,68.4],[71.3,66.3],[72.4,66.2],[75.1,67.8],[74.9,69],[73.6,69.6],[74.4,70.6],[73.1,71.4],[74.9,72.1],[74.7,72.8],[75.7,72.3],[75.3,71.3],[76.4,71.2],[75.9,71.9],[77.6,72.3],[81.5,71.8],[80.5,73.6],[86.8,73.9],[86,74.5],[87.2,75.1],[100.8,76.4],[104.4,77.7]],
+ [[-109.9,78],[-112.1,77.4],[-113.5,77.7],[-109.9,78]],
+ [[24.7,77.9],[22.5,77.4],[20.7,77.7],[22.9,78.5],[24.7,77.9]],
+ [[-95.6,78.4],[-98.1,78.1],[-98.6,78.9],[-95.6,78.4]],
+ [[-100.1,78.3],[-105.2,78.4],[-104.2,78.7],[-105.5,79.3],[-100.1,78.3]],
+ [[105.1,78.3],[99.4,77.9],[102.1,79.3],[105.1,78.3]],
+ [[10.4,79.7],[21.5,79],[15.9,76.8],[10.4,79.7]],
+ [[17.4,80.3],[27.4,80.1],[23,79.4],[17.4,80.3]],
+ [[51.5,80.7],[47.6,80],[44.8,80.6],[51.5,80.7]],
+ [[99.9,78.9],[95,79],[91.2,80.3],[95.9,81.3],[100.2,79.8],[99.9,78.9]],
+ [[-92.4,81.3],[-85.8,79.3],[-90.8,78.2],[-96.7,80.2],[-92.4,81.3]],
+ [[-68.5,83.1],[-61.8,82.6],[-71.2,79.8],[-76.9,79.3],[-75.4,78.5],[-80.6,76.2],[-89.5,76.5],[-87.8,77.2],[-88.3,77.9],[-85,77.5],[-88,78.4],[-85.1,79.3],[-86.9,80.3],[-81.8,80.5],[-87.6,80.5],[-91.6,81.9],[-68.5,83.1]],
+ [[-27.1,83.5],[-20.8,82.7],[-31.9,82.2],[-22.1,81.7],[-23.2,81.2],[-15.8,81.9],[-12.2,81.3],[-20,80.2],[-17.7,80.1],[-19.7,78.8],[-18.5,77],[-21.7,76.6],[-19.8,76.1],[-19.6,75.2],[-20.7,75.2],[-19.4,74.3],[-23.6,73.3],[-22.3,72.2],[-24.8,72.3],[-21.8,70.7],[-25.5,71.4],[-25.2,70.8],[-26.4,70.2],[-22.3,70.1],[-39.8,65.5],[-42.8,62.7],[-43.4,60.1],[-48.3,60.9],[-51.6,63.6],[-54,67.2],[-50.9,69.9],[-54.7,69.6],[-54.4,70.8],[-51.4,70.6],[-55.8,71.7],[-54.7,72.6],[-58.6,75.5],[-68.5,76.1],[-71.4,77],[-66.8,77.4],[-73.3,78],[-65.7,79.4],[-68,80.1],[-62.7,81.8],[-50.4,82.4],[-44.5,81.7],[-46.8,82.6],[-27.1,83.5]]
+]
+function project([a,b]){
+ const l=(a-lon)*rad,f=b*rad,t=lat*rad,c=Math.cos(f),s=Math.sin(f)
+ return [x+r*c*Math.sin(l),y-r*(s*Math.cos(t)-c*Math.cos(l)*Math.sin(t)),s*Math.sin(t)+c*Math.cos(l)*Math.cos(t)]
+}
+function circle(a,b,size,color,fill=true){
+ ctx.beginPath();ctx.arc(a,b,size,0,2*pi);ctx.fillStyle=ctx.strokeStyle=color;fill?ctx.fill():ctx.stroke()
+}
+function trace(points,color){
+ ctx.beginPath();let active=false
+ for(let [u,v,d] of points){
+  if(d<0){active=false;continue}
+  if(active)ctx.lineTo(u,v);else ctx.moveTo(u,v)
+  active=true
+ }
+ ctx.strokeStyle=color;ctx.stroke()
+}
+// Join visible coastline sections along the limb instead of cutting across the globe.
+function drawLand(points){
+ const first=points.findIndex(p=>p[2]>=0)
+ if(first<0)return
+ ctx.beginPath()
+ ctx.moveTo(points[first][0],points[first][1])
+ let exit
+ for(let j=1;j<=points.length;j++){
+  const [u,v,d]=points[(first+j)%points.length]
+  if(d<0){
+   if(exit===undefined)exit=Math.atan2(v-y,u-x)
+  }else{
+   if(exit!==undefined){
+    const entry=Math.atan2(v-y,u-x)
+    ctx.arc(x,y,r,exit,entry,Math.sin(entry-exit)<0)
+    exit=undefined
+   }
+   ctx.lineTo(u,v)
+  }
+ }
+ ctx.fillStyle='#214860';ctx.fill()
+ ctx.strokeStyle='#59859e';ctx.stroke()
+}
+function draw(){
+ if(!net)return
+ w=canvas.clientWidth;h=canvas.clientHeight
+ const ratio=Math.min(2,window.devicePixelRatio||1)
+ if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)}
+ ctx.setTransform(ratio,0,0,ratio,0,0)
+ ctx.clearRect(0,0,w,h)
+ x=w/2;y=h*.51;r=Math.min(w*.47,h*.48)*scale
+ for(let i=1;i<380;i++)circle((i*773.3)%w,(i*i*19.3)%h,i%3*.31+.25,'#bedcff65')
+ ctx.shadowColor='#288aff';ctx.shadowBlur=28
+ let g=ctx.createRadialGradient(x,y,0,x,y,r)
+ g.addColorStop(0,'#08172b');g.addColorStop(.95,'#102e50');g.addColorStop(1,'#3678a7')
+ circle(x,y,r,g);ctx.shadowBlur=0
+ ctx.save();ctx.clip()
+ for(const poly of coast)drawLand(poly.map(project))
+ for(let i=-180;i<180;i+=15)trace(Array.from({length:91},(_,j)=>project([i,j*2-90])),'#88cfff2b')
+ for(let i=-75;i<=75;i+=15)trace(Array.from({length:181},(_,j)=>project([j*2,i])),'#88cfff2b')
+ ctx.restore();circle(x,y,r,'#86d7ff',false)
+ const m=model(),a=project([127,40]),b=project([-98,39])
+ const origins=new Map()
+ batteries.forEach((base,i)=>{
+  const [radar,guard,horizon]=net[i]
+  if(!origins.has(base))origins.set(base,{pos:project(base.point),armed:false,radar:false})
+  const site=origins.get(base)
+  if(radar)site.radar=true
+  if(guard+horizon)site.armed=true
+ })
+ const compact=w<600||w/2-r*.75<165
+ for(const {pos:[u,v,d],radar} of origins.values()){
+  if(d>=0&&radar){
+   circle(u,v,r*.16,'#4fafff22')
+   circle(u,v,r*.16,'#549ad1',false)
+  }
+ }
+ function drawPins(){
+  ctx.save()
+  ctx.font=compact?'bold 10px monospace':'bold 12px monospace'
+  ctx.textBaseline='middle'
+  const boxes=[]
+  function label(u,v,dx,dy,text,color){
+   const width=ctx.measureText(text).width+14
+   const left=Math.min(w-width,Math.max(0,u+dx-(dx<0?width:0)))
+   const cy=Math.min(h-13,Math.max(13,v+dy))
+   if(boxes.some(box=>Math.abs(box.cy-cy)<24&&box.right>left&&box.left<left+width))return
+   boxes.push({left,right:left+width,cy})
+   ctx.beginPath()
+   ctx.moveTo(u,v)
+   ctx.lineTo(dx<0?left+width:left,cy)
+   ctx.strokeStyle=color;ctx.stroke()
+   ctx.fillStyle='#06101ff2'
+   ctx.beginPath();ctx.roundRect(left,cy-11,width,22,4);ctx.fill()
+   ctx.fillStyle=color;ctx.fillText(text,left+7,cy+1)
+  }
+  function endpoint([u,v,d],color,name,dx){
+   if(d<0||u<0||u>w||v<0||v>h)return
+   label(u,v,dx,compact&&dx<0?25:0,name,color)
+   circle(u,v,10,'#06101f')
+   circle(u,v,10,color,false);circle(u,v,4,color)
+  }
+  endpoint(a,red,compact?'N. KOREA':'NORTH KOREA',compact?-6:-24)
+  endpoint(b,'#ffce7d',compact?'US':'UNITED STATES',compact?12:24)
+  for(const [base,{pos:[u,v,d],armed,radar}] of origins){
+   if(d<0||(!armed&&!radar)||u<0||u>w||v<0||v>h)continue
+   const color=armed?mint:'#74cbff'
+   label(u,v,compact?-12:-24,compact?25:34,base.name.toUpperCase(),color)
+   if(armed){
+    ctx.beginPath();ctx.moveTo(u,v-8);ctx.lineTo(u+8,v+6);ctx.lineTo(u-8,v+6);ctx.closePath()
+    ctx.strokeStyle='#03101a';ctx.lineWidth=3;ctx.stroke();ctx.lineWidth=1
+    ctx.fillStyle=color;ctx.fill()
+    circle(u,v+1,2,'#06101f')
+   }else circle(u,v,4,color)
+  }
+  ctx.restore()
+ }
+ function path(t,k){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t-r*(.44+.08*k+.07*region)*Math.sin(pi*t)]}
+ function line(fn,t,color){trace(Array.from({length:61},(_,i)=>fn(t*i/60)),color)}
+ if(a[2]>=0&&b[2]>=0&&m.n){
+  ctx.setLineDash([5,5])
+  for(let k=-1;k<=1;k++)line(t=>path(t,k),1,red)
+  ctx.setLineDash([]);ctx.lineWidth=2
+  function intercept(site,k,f){
+   const [u,v,d]=origins.get(batteries[site]).pos,p=path(.72,k)
+   if(d<0)return
+   const fn=t=>[u+(p[0]-u)*t,v+(p[1]-v)*t-r*.08*Math.sin(pi*t)]
+   line(fn,f,mint);circle(...fn(f),4,mint)
+  }
+  if(!running&&m.d){
+   // Preview only origins that can fire in this wave, once per base.
+   const shown=new Set()
+   for(const {i} of m.pool.slice(0,m.shots)){
+    if(shown.has(batteries[i]))continue
+    intercept(i,shown.size,1)
+    shown.add(batteries[i])
+   }
+  }
+  if(running)results.forEach(({shot,hit,site},i)=>{
+   const t=(clock-i*.24)/m.seconds,k=i%3-1,stop=hit?.72:1
+   if(t<0)return
+   if(t<stop){line(v=>path(v,k),t,red);circle(...path(t,k),4,red)}
+   if(shot&&t>.32&&t<.72)intercept(site,k,(t-.32)/.4)
+   if(t>=stop&&t<stop+.18)circle(...path(stop,k),4+150*(t-stop),hit?mint:red,false)
+  })
+  ctx.lineWidth=1
+ }
+ drawPins()
+}
+function home(){lon=centre.lon;lat=centre.lat;scale=1;draw()}
+function zoom(f){scale=Math.min(2.5,Math.max(.65,scale*f));draw()}
+canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY,lon,lat];canvas.setPointerCapture(e.pointerId)}
+canvas.onpointermove=e=>{if(drag){lon=drag[2]-(e.clientX-drag[0])*58/r;lat=Math.max(-85,Math.min(85,drag[3]+(e.clientY-drag[1])*58/r));draw()}}
+canvas.onlostpointercapture=()=>drag=null
+canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.001))}
+window.onresize=draw
+reset()
+</script></html>

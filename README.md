@@ -6,11 +6,11 @@ A collection of standalone browser games.
 
 ## Library
 
-### [Polaris](./polaris/)
+### [Missile Defence](./missile-defence/)
 
-A three-wave missile defense strategy game. Play either side, manage a fictional network, and compare illustrative procurement budgets across three scenarios. The board and probabilities are invented for play. This is a recovered edition reconstructed from the earlier game code.
+A three-wave missile defence strategy game. Play either side and compare budgets across three scenarios. Interceptors launch from two land bases on the globe, Fort Greely in Alaska and Vandenberg in California. The [base locations](https://missilethreat.csis.org/system/gmd/) are approximate. The batteries, ranges, flight paths, costs and probabilities are fictional. The globe uses simplified [Natural Earth](https://www.naturalearthdata.com/) land outlines (public domain).
 
-Open `polaris/index.html` directly to skip the library.
+Open `missile-defence/index.html` directly to skip the library.
 
 ### [Last Resort](./last-resort/)
 
