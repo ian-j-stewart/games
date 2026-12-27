@@ -30,6 +30,12 @@ Manage UK and allied procurement from 2027 to 2045. Choose among 35 programmes, 
 
 Open `european-watch/index.html` and select **Review F-35s** to try your first order. Use **Scenario settings** to change Russian activity and US participation. The game runs offline. Evidence links require a connection.
 
+### [Watchfloor](./watchfloor/)
+
+Run an export control desk for five eight-minute shifts. Review 100 applications, delegate routine files and respond to 30 timed customs and intelligence alerts. Choose which of 20 additional consignments to inspect. New evidence can reopen a signed decision. The applicants, orders and incidents are fictional.
+
+Open `watchfloor/index.html` and select **Start shift**. Press **Space** to pause or resume. Use the book icon to consult the handbook and **Activity log** to export a CSV for discussion. Only the external reference links need an internet connection.
+
 ## Adding another game
 
 Create a lowercase folder with an `index.html` and its local assets. Add a relative link and description to the root `index.html` and this list. Keep paths relative so the same files work from a downloaded folder or a static site hosted under a subpath.
