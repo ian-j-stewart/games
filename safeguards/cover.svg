@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 410" role="img" aria-label="A gold atom and laurel branches above the Earth">
+ <defs>
+  <radialGradient id="sky" cx="50%" cy="70%" r="70%"><stop stop-color="#194276"/><stop offset="1" stop-color="#070e1b"/></radialGradient>
+  <pattern id="stars" width="129" height="91" patternUnits="userSpaceOnUse"><path stroke="#8eb5e2" d="M9 6h1m16 19h1m54 25h1m12-31h1M39 72h2M114 80h1"/></pattern>
+  <radialGradient id="horizon"><stop offset=".7" stop-color="#081326"/><stop offset=".91" stop-color="#102b4f"/><stop offset=".985" stop-color="#286498"/><stop offset="1" stop-color="#9fd9ff"/></radialGradient>
+  <clipPath id="disk"><circle cx="280" cy="826" r="551"/></clipPath>
+  <g id="branch" fill="#edcb8e"><path d="M15 118Q-129 87 -101 -43" fill="none" stroke="#edcb8e" stroke-width="2.3"/><g transform="rotate(16) translate(-103 0)"><path d="M0 8Q-19 -7 -12 -27Q0 -15 0 8"/></g><g transform="rotate(6) translate(-103 0)"><path d="M0 8Q-19 -7 -12 -27Q0 -15 0 8"/><path d="M0 9Q2 -13 17 -20Q14 -3 0 9"/></g><g transform="rotate(-4) translate(-103 0)"><path d="M0 8Q-19 -7 -12 -27Q0 -15 0 8"/><path d="M0 9Q2 -13 17 -20Q14 -3 0 9"/></g><g transform="rotate(-14) translate(-103 0)"><path d="M0 8Q-19 -7 -12 -27Q0 -15 0 8"/><path d="M0 9Q2 -13 17 -20Q14 -3 0 9"/></g><g transform="rotate(-24) translate(-103 0)"><path d="M0 8Q-19 -7 -12 -27Q0 -15 0 8"/><path d="M0 9Q2 -13 17 -20Q14 -3 0 9"/></g><g transform="rotate(-34) translate(-103 0)"><path d="M0 8Q-19 -7 -12 -27Q0 -15 0 8"/><path d="M0 9Q2 -13 17 -20Q14 -3 0 9"/></g><g transform="rotate(-44) translate(-103 0)"><path d="M0 8Q-19 -7 -12 -27Q0 -15 0 8"/><path d="M0 9Q2 -13 17 -20Q14 -3 0 9"/></g><g transform="rotate(-54) translate(-103 0)"><path d="M0 8Q-19 -7 -12 -27Q0 -15 0 8"/><path d="M0 9Q2 -13 17 -20Q14 -3 0 9"/></g><g transform="rotate(-64) translate(-103 0)"><path d="M0 8Q-19 -7 -12 -27Q0 -15 0 8"/><path d="M0 9Q2 -13 17 -20Q14 -3 0 9"/></g><g transform="rotate(-74) translate(-103 0)"><path d="M0 8Q-19 -7 -12 -27Q0 -15 0 8"/><path d="M0 9Q2 -13 17 -20Q14 -3 0 9"/></g></g>
+ </defs>
+ <rect width="560" height="410" fill="url(#sky)"/>
+ <rect width="560" height="410" opacity=".75" fill="url(#stars)"/>
+ <g transform="translate(280 126)">
+ <use href="#branch"/><use href="#branch" transform="scale(-1 1)"/>
+ <g stroke="#edcb8e" fill="none" stroke-width="4"><ellipse rx="89" ry="31"/><ellipse rx="89" ry="31" transform="rotate(60)"/><ellipse rx="89" ry="31" transform="rotate(-60)"/></g>
+ <circle r="10" fill="#f0cc8d"/>
+ </g>
+ <circle cx="280" cy="826" r="551" fill="url(#horizon)"/>
+ <g clip-path="url(#disk)" stroke="#a1cbee" opacity=".4" fill="none">
+ <path d="M-20 329Q280 267 580 329M-20 389Q280 305 580 389M-20 451Q280 352 580 451"/>
+ <path transform="translate(280 280) rotate(-28 0 546)" d="M0 -9v200"/><path transform="translate(280 280) rotate(-21 0 546)" d="M0 -9v200"/><path transform="translate(280 280) rotate(-14 0 546)" d="M0 -9v200"/><path transform="translate(280 280) rotate(-7 0 546)" d="M0 -9v200"/><path transform="translate(280 280) rotate(0 0 546)" d="M0 -9v200"/><path transform="translate(280 280) rotate(7 0 546)" d="M0 -9v200"/><path transform="translate(280 280) rotate(14 0 546)" d="M0 -9v200"/><path transform="translate(280 280) rotate(21 0 546)" d="M0 -9v200"/><path transform="translate(280 280) rotate(28 0 546)" d="M0 -9v200"/>
+ </g>
+ <circle cx="143" cy="334" r="11" fill="none" stroke="#55d6b7" stroke-width="1.5"/><circle cx="143" cy="334" r="5" fill="#55d6b7"/><circle cx="347" cy="311" r="11" fill="none" stroke="#ffbc63" stroke-width="1.5"/><circle cx="347" cy="311" r="5" fill="#ffbc63"/><circle cx="435" cy="383" r="11" fill="none" stroke="#ec7a6d" stroke-width="1.5"/><circle cx="435" cy="383" r="5" fill="#ec7a6d"/><circle cx="261" cy="378" r="11" fill="none" stroke="#55d6b7" stroke-width="1.5"/><circle cx="261" cy="378" r="5" fill="#55d6b7"/>
+</svg>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safeguards — Director General</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas aria-hidden="true" id="space"></canvas>
+<header id="top"></header>
+<main id="overview">
+ <div id="left"></div>
+ <div id="atlas">
+  <div id="map" tabindex="0" role="group" aria-label="Drag the globe or use arrow keys. Plus and minus zoom. Home resets.">
+   <canvas id="earth"></canvas>
+   <div id="pins"></div>
+  </div>
+  <div id="maptools"></div>
+ </div>
+ <aside id="inbox"></aside>
+</main>
+<main id="page" hidden></main>
+<footer id="turn"></footer>
+<dialog id="modal" aria-labelledby="modalTitle"></dialog>
+<script src="./textures.js"></script>
+<script src="./game.js"></script>
+</body>
+</html>

@@ -42,6 +42,12 @@ Lead the United States or China through a fictional 2027 trade war. Balance dome
 
 Open `pacific-pressure/index.html` and use the country selector to switch sides. Each campaign starts with zero political capital. Choose **Secure backing** to earn your first points or wait for the first review. Play works offline. Opening external sources requires an internet connection.
 
+### [Safeguards](./safeguards/)
+
+Serve as IAEA Director General for 16 quarters. Allocate a limited budget, respond to diplomatic pressure and assess the correctness and completeness of declarations from 12 fictional states. The final report compares your conclusions with the hidden record. The scenarios, resource values and evidence thresholds are fictional.
+
+Open `safeguards/index.html` directly to skip the library. Use **?** for the handbook or **Settings → New campaign** to choose a scenario.
+
 ## Adding another game
 
 Create a lowercase folder with an `index.html` and its local assets. Add a relative link and description to the root `index.html` and this list. Keep paths relative so the same files work from a downloaded folder or a static site hosted under a subpath.
