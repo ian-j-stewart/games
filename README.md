@@ -24,6 +24,12 @@ Lead European NATO or Russia through a fictional crisis that begins with a drone
 
 Open `eastern-flank/index.html` and press **Start**. Use the side menu to change the Ukraine scenario or enable shared-device consultations.
 
+### [European Watch](./european-watch/)
+
+Manage UK and allied procurement from 2027 to 2045. Choose among 35 programmes, assign fighters and compare coverage of nine missions with and without US forces. The game draws on published NATO spending estimates and selected fleet inventories. Costs, readiness, future deliveries and mission scores are simulation assumptions.
+
+Open `european-watch/index.html` and select **Review F-35s** to try your first order. Use **Scenario settings** to change Russian activity and US participation. The game runs offline. Evidence links require a connection.
+
 ## Adding another game
 
 Create a lowercase folder with an `index.html` and its local assets. Add a relative link and description to the root `index.html` and this list. Keep paths relative so the same files work from a downloaded folder or a static site hosted under a subpath.
