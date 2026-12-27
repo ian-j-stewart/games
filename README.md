@@ -48,6 +48,12 @@ Lead the European Commission through 28 half-year turns. Negotiate national cont
 
 Open `strategic-autonomy/index.html` and choose a response to the ASML dilemma. Use **Council** to seek Dutch support and **Investments** to fund projects before selecting **End turn**. Play works offline. Use the menu for JSON saves and **Record** for a classroom CSV. [Game and model notes](./strategic-autonomy/README.md).
 
+### [Silent Tide](./silent-tide/)
+
+Command a submarine in the Strait of Gibraltar. Intercept a carrier group in Operation Narrows or hunt a rival submarine in Silent Rival. Compare sonar signatures, plot a course with depth changes and use the periscope to watch for surface traffic.
+
+Open `silent-tide/index.html` and choose a patrol from the **Mission** menu. Select **Sonar** to start listening. Press **Space** to pause or **?** for the captain’s guide. The game uses [NOAA ETOPO 2022](https://doi.org/10.25921/fd45-gt74) bathymetry. Missions, acoustic profiles and weapon behavior are fictional.
+
 ## Adding another game
 
 Create a lowercase folder with an `index.html` and its local assets. Add a relative link and description to the root `index.html` and this list. Keep paths relative so the same files work from a downloaded folder or a static site hosted under a subpath.
