@@ -1,0 +1,17 @@
+# Games
+
+A collection of standalone browser games.
+
+**[Download the collection](https://github.com/ian-j-stewart/games/archive/refs/heads/main.zip)**, extract the ZIP, then open **index.html** in a browser. No build, server, sign-in or internet connection is needed. GitHub's file viewer shows HTML source instead of running games.
+
+## Library
+
+### [Polaris](./polaris/)
+
+A three-wave missile defense strategy game. Play either side, manage a fictional network, and compare illustrative procurement budgets across three scenarios. The board and probabilities are invented for play. This is a recovered edition reconstructed from the earlier game code.
+
+Open `polaris/index.html` directly to skip the library.
+
+## Adding another game
+
+Create a lowercase folder with an `index.html` and its local assets. Add a relative link and description to the root `index.html` and this list. Keep paths relative so the same files work from a downloaded folder or a static site hosted under a subpath.
