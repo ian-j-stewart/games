@@ -42,6 +42,12 @@ Lead the United States or China through a fictional 2027 trade war. Balance dome
 
 Open `pacific-pressure/index.html` and use the country selector to switch sides. Each campaign starts with zero political capital. Choose **Secure backing** to earn your first points or wait for the first review. Play works offline. Opening external sources requires an internet connection.
 
+### [Strategic Autonomy](./strategic-autonomy/)
+
+Lead the European Commission through 28 half-year turns. Negotiate national contributions, review exports and research ties, and invest in 12 sectors. Compare the cost of resisting US and Chinese pressure at the start and end of the campaign. Future events, economic outcomes and national positions are fictional.
+
+Open `strategic-autonomy/index.html` and choose a response to the ASML dilemma. Use **Council** to seek Dutch support and **Investments** to fund projects before selecting **End turn**. Play works offline. Use the menu for JSON saves and **Record** for a classroom CSV. [Game and model notes](./strategic-autonomy/README.md).
+
 ## Adding another game
 
 Create a lowercase folder with an `index.html` and its local assets. Add a relative link and description to the root `index.html` and this list. Keep paths relative so the same files work from a downloaded folder or a static site hosted under a subpath.
