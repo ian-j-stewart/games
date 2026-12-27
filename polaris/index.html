@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Polaris · Games</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#040a14;color:#edf6ff;font:15px system-ui,sans-serif;--mint:#59eed0;--line:#293a50}a,b,summary,output{color:var(--mint)}a{text-decoration:none}button,select,input{font:inherit;color:inherit;background:#112132;padding:10px;border:1px solid #344b64;border-radius:7px;cursor:pointer}button:hover,button.active,select:hover{border-color:var(--mint);color:var(--mint);background:#103039}button:disabled{opacity:.4;cursor:default}
+header,.row,nav,.step{display:flex;align-items:center;gap:9px}header{padding:14px 3%;border-bottom:1px solid var(--line);background:#08121d}strong{font-size:21px;letter-spacing:4px}header b{font-size:30px}.push{margin-left:auto}main{max-width:1550px;margin:auto;display:grid;grid-template-columns:325px 1fr;gap:24px;padding:24px 3%;align-items:center}
+aside,dialog,.card{background:#0b1624;border:1px solid var(--line);border-radius:14px;padding:20px;color:inherit}aside{display:grid;gap:16px}small{font:600 11px monospace;letter-spacing:1px;color:#99afc8;text-transform:uppercase}h1,h2,h3,p{margin:0}h1{font-size:23px}h2{font-size:18px}p{font-size:13px;color:#adc1d7;line-height:1.5}select,.wide{width:100%}nav button{flex:1;font-size:13px}nav{margin-top:7px}.go{background:var(--mint);color:#062022;padding:14px;font-weight:700;width:100%}.plain{border:none;background:none;font-size:13px;color:#acc4d9}.line{border-bottom:1px solid var(--line);padding:9px 0;font-size:14px}.line span:last-child,.step{margin-left:auto}.step button{padding:3px 9px}.step{white-space:nowrap}
+section{min-width:0;position:relative;text-align:center}canvas{display:block;width:100%;height:clamp(390px,61vh,760px);cursor:grab;touch-action:none}.zoom{position:absolute;right:0;top:24%;display:grid;gap:7px}#objectives{max-width:550px;margin:-46px auto 14px;position:relative;padding:13px}#detail{margin-top:8px}.stats{display:flex;justify-content:space-evenly;max-width:740px;margin:auto;padding:14px}.stats div{flex:1}.stats div+div{border-left:1px solid var(--line)}.stats b{font-size:22px;display:block}
+dialog{width:min(760px,96vw);max-height:92dvh;background:#0c1828}dialog::backdrop{background:#020712cc}dialog p,dialog h2,details{margin:13px 0}dialog .go{position:sticky;bottom:0;margin-top:15px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.grid .card{padding:12px;background:#102032}.grid label{font-size:13px;color:#b1c6dc}input{width:100%;margin-top:6px;accent-color:var(--mint)}input:invalid{border-color:#ff836a}summary{cursor:pointer}.danger{color:#ff8c75}#status{color:var(--mint)}.rule{border-top:1px solid var(--line);padding-top:12px}
+@media(max-width:860px){main{display:flex;flex-direction:column-reverse;padding:16px;gap:12px}aside,section{width:100%}canvas{height:clamp(320px,90vw,480px)}.grid{grid-template-columns:1fr}#costs{grid-template-columns:1fr 1fr}header{flex-wrap:wrap}strong{font-size:16px;letter-spacing:2px}header button,header a{font-size:12px;padding:7px}.stats b{font-size:17px}.stats p{font-size:11px}#objectives{margin-top:-16px}dialog{padding:14px}.line{font-size:13px}nav button{padding:9px 4px}.zoom button{padding:7px}}
+</style>
+<header><a href="../index.html">‹ Games</a><b>✦</b><strong>POLARIS</strong><button class="push" onclick="settings()">Settings</button><button onclick="help()">How to play</button></header>
+<main><aside id="panel"></aside><section>
+<div class="row"><small id="status"></small><small class="push" id="wave"></small></div>
+<canvas id="map" aria-label="Rotatable symbolic Pacific globe"></canvas>
+<div class="zoom"><button onclick="zoom(1.15)">+</button><button onclick="zoom(.87)">−</button><button title="Reset globe" onclick="home()">◎</button></div>
+<div id="objectives" class="card"><small>Fictional distance · game tiles</small><nav id="regions"></nav><p id="detail"></p></div>
+<div class="card stats" id="stats"></div></section></main>
+<dialog id="modal"></dialog>
+<script>
+const $=id=>document.getElementById(id)
+const eras=['Pre–Golden Dome','Golden Dome buildout','Full expansion'],regions=['Near','Middle','Far']
+const plans=[[[0,0,0],[1,3,0],[0,0,0],0],[[1,2,0],[1,4,0],[0,0,0],1],[[1,2,0],[1,4,2],[1,2,0],2]]
+const descriptions=['Ground radar and Guard batteries. One initial site.','Two initial sites. Orbital Relay adds shared detection and shortens response delay.','Three initial sites. Includes Relay and unlocks the extended-reach Horizon interceptor.']
+const basePrice=[784,12.6,25.2,47.2,100,1000,150],prices=basePrice.slice()
+const labels=['Radar project','Guard unit','Horizon unit','Relay satellite','Battery setup','Extra budget','Per wave']
+const defaults=[7,10,2,2,4,75],fields=[['Standard range',3,12,1],['Long-range reach',6,15,1],['Flight pace',1,3,.25],['Response delay',0,5,.25],['Interceptor reach',1,7,1],['Base accuracy (%)',30,95,1]]
+let params=defaults.slice(),side=0,era=0,round=1,wins=0,region=1,net,draft,stock,bank,running=false,historyLog=[],results=[],frame,clock=0
+const usd=v=>(v<0?'−':'')+'$'+Math.abs(v).toLocaleString('en-US',{maximumFractionDigits:2})+'M'
+const pct=v=>Math.round(v*100)+'%'
+function counts(b){let a=b.slice(0,3);return [0,1,2].map(j=>a.reduce((v,row)=>v+row[j],0)).concat(b[3],a.filter(row=>row[1]+row[2]).length)}
+const cost=b=>+counts(b).reduce((v,n,i)=>v+n*prices[i],0).toFixed(2)
+const balance=b=>+(cost(plans[era])+prices[5]+prices[6]*(round-1)-cost(b)).toFixed(2)
+function model(z=region,b=net){
+ const [standard,extended,pace,delay,reach,accuracy]=params
+ const [launch,long,short]=side?stock:[2+era+round,1+era,2+era+round]
+ const distance=[5,7,9][z],duration=distance/pace,windowTime=duration-Math.max(0,delay-.35*b[3])
+ const n=Math.min(launch*2,(distance<=extended?long:0)+(distance<=standard?short:0))
+ const excluded=Math.min(launch*2,long+short)-n
+ let miss=.88**b[3],pool=[]
+ b.slice(0,3).forEach(([rad,g,h],i)=>{
+  const gap=1+2*Math.abs(i-z)
+  miss*=(1-[.78,.42,.14][Math.abs(i-z)])**rad
+  for(let type=0;type<2;type++){
+   const slack=reach+type*2-gap
+   if(slack<0||windowTime<=0)continue
+   const p=Math.min(.99,accuracy/100+.06*type)*(.55+.45*Math.min(1,windowTime/2))*(.7+.3*Math.min(1,slack/3))
+   for(let j=0;j<Math.min(n,type?h:g);j++)pool.push({p,i,type})
+  }
+ })
+ pool.sort((a,b)=>b.p-a.p)
+ const d=1-miss,shots=Math.min(n,pool.length)
+ let expected=0,dist=[1]
+ for(let t=0;t<n;t++){
+  let next=Array(t+2).fill(0)
+  dist.forEach((v,j)=>{expected+=v*d*(pool[j]?.p||0);next[j]+=v*(1-d);next[j+1]+=v*d})
+  dist=next
+ }
+ const p=pool.slice(0,n).reduce((v,q)=>v+q.p,0)/Math.max(1,shots)
+ return {n,d,p,shots,distance,windowTime,excluded,pool,expected,seconds:3+duration*.48}
+}
+function reset(){net=structuredClone(plans[era]);stock=[2+era,1+era,2+era];bank=6;round=1;wins=0;historyLog=[];render()}
+const row=(label,value)=>'<div class="row line">'+label+'<span>'+value+'</span></div>'
+const units=['Launchers','Long-range units','Standard units'],fees=[2,3,1]
+function step(label,value,action,disabled){
+ return '<div class="row line">'+label+'<div class="step"><button '+(!value?'disabled':'')+' onclick="'+action+'-1)">−</button>'+value+'<button '+(disabled?'disabled':'')+' onclick="'+action+'1)">+</button></div></div>'
+}
+function change(i,k){bank-=fees[i]*k;stock[i]+=k;render()}
+function render(){
+ const m=model()
+ $('panel').innerHTML='<div class="row"><h1>Mission control</h1><button class="push" title="Restart" onclick="reset()">↻</button></div><small>Scenario</small><select aria-label="Scenario" onchange="era=+this.value;reset()">'+eras.map((e,i)=>'<option value="'+i+'" '+(i===era?'selected':'')+'>'+e+'</option>').join('')+'</select><p>'+descriptions[era]+'</p><div><small>Play as</small><nav>'+['United States','North Korea'].map((s,i)=>'<button class="'+(i===side?'active':'')+'" onclick="if(side!='+i+'){side='+i+';reset()}">'+s+'</button>').join('')+'</nav></div><div class="rule"><div class="row"><h2>'+(side?'Offense':'Defense network')+'</h2><b class="push">'+(side?bank+' pts':usd(balance(net)))+'</b></div>'+(side?units.map((s,i)=>step(s+' · '+fees[i]+' pt',stock[i],'change('+i+',',bank<fees[i])).join(''):net.slice(0,3).map(([r,g,h],i)=>row(regions[i],r+' radar · '+g+' G · '+h+' H')).join(''))+'</div><button onclick="planner()">'+(side?'View defense network':'Plan sites & budget')+'</button><button id="run" class="go" onclick="run()">▶ Run simulation</button><button class="plain" onclick="info()">Programs, costs & assumptions</button>'
+ $('regions').innerHTML=regions.map((s,i)=>'<button class="'+(i===region?'active':'')+'" onclick="region='+i+';render()">'+s+'<p>'+model(i).distance+' tiles · '+model(i).n+' ready</p></button>').join('')
+ $('status').textContent='● Planning phase'
+ $('wave').textContent='Wave '+round+' / 3'
+ $('detail').textContent=!side&&balance(net)<0?'Over budget · adjust sites or funding':!m.n?'No units in range':!m.d?'No sensor coverage':m.windowTime<=0?'Response too late':!m.shots?'No interceptor in reach':m.expected.toFixed(1)+' expected stops of '+m.n+' · '+m.windowTime.toFixed(2)+' ticks available'
+ $('stats').innerHTML=[['Detection',pct(m.d)],['Intercept / shot',m.p&&m.d?pct(m.p):'—'],['Incoming',m.n]].map(([l,v])=>'<div><p>'+l+'</p><b>'+v+'</b></div>').join('')
+ $('run').disabled=!m.n||(!side&&balance(net)<0)
+ draw()
+}
+function popup(body,button='Done',action=''){
+ $('modal').innerHTML=body+'<button class="go" id="done" onclick="document.getElementById(\'modal\').close();'+action+'">'+button+'</button>'
+ if(!$('modal').open)$('modal').showModal()
+ $('modal').scrollTop=0
+}
+function planner(){
+ draft=structuredClone(net)
+ popup('<h1>Site planner</h1><p>'+descriptions[era]+'</p><div id="plan"></div><p>Guard uses the reach and accuracy in Settings. Horizon adds two tiles and six percentage points. Relay reduces delay by 0.35 ticks and adds an independent 12% detection chance.</p><button class="plain" onclick="document.getElementById(\'modal\').close()">Discard changes</button>',side?'Close':'Apply plan',side?'':'net=draft;render()')
+ paint()
+}
+function adjust(i,j,k){if(i===3)draft[3]+=k;else draft[i][j]+=k;paint()}
+function paint(){
+ function item(i,j,label,idx,locked=false){
+  const v=i===3?draft[3]:draft[i][j]
+  const fee=prices[idx]+(i<3&&j&&!(draft[i][1]+draft[i][2])?prices[4]:0)
+  return locked?row(label,'Locked'):side?row(label,v):step(label+'<br>'+usd(prices[idx]),v,'adjust('+i+','+j+',',fee>balance(draft)+.00001)
+ }
+ $('plan').innerHTML=row('Network cost',usd(cost(net))+' → '+usd(cost(draft)))+row('Remaining',usd(balance(draft)))+'<p>The first interceptor at each site adds '+usd(prices[4])+' for setup. Removing the last refunds it. Radar works independently.</p>'+item(3,0,'Relay',3,!era)+'<div class="grid">'+regions.map((r,i)=>{
+  const a=model(i),b=model(i,draft)
+  return '<div class="card"><h3>'+r+'</h3>'+item(i,0,'Radar',0)+item(i,1,'Guard',1)+item(i,2,'Horizon',2,era<2)+'<p>Detection '+pct(a.d)+' → '+pct(b.d)+'<br>Expected stops of '+b.n+'</p><b>'+a.expected.toFixed(2)+' → '+b.expected.toFixed(2)+'</b></div>'
+ }).join('')+'</div>'
+ $('done').disabled=!side&&balance(draft)<0
+}
+function totals(){
+ $('comparison').innerHTML=plans.map((b,i)=>row(eras[i]+'<br><small>'+counts(b).join(' / ')+'</small>','<b>'+usd(cost(b))+'</b><br>'+(i?'+'+usd(cost(b)-cost(plans[i-1])):'Baseline'))).join('')+'<p>Current network '+usd(cost(net))+' · '+usd(balance(net))+' remaining</p>'
+ render()
+}
+function settings(){
+ popup('<small>Illustrative procurement · USD millions</small><h1>Golden Dome scenarios</h1><p>Preset totals and changes from the previous stage. Counts show radar / Guard / Horizon / Relay / batteries.</p><div id="comparison"></div><div id="costs" class="grid">'+labels.map((l,i)=>'<label>'+l+'<input type="number" min="'+(i<4?1:0)+'" max="100000" step=".01" value="'+prices[i]+'" oninput="if(this.value&&this.validity.valid){prices['+i+']=+this.value;totals()}" onchange="this.value=prices['+i+']"></label>').join('')+'</div><p>Mixed historical proxies and fictional assumptions. See Programs, costs & assumptions for sources.</p><button onclick="prices=basePrice.slice();settings()">Reset costs</button><details><summary>Performance & game inventory</summary><p>Distances are fictional board spaces. Select the offense side to adjust stock.</p>'+fields.concat(side?[[units[1],0,30,1],[units[2],0,30,1]]:[]).map(([name,min,max,step],i)=>'<p>'+name+' <output>'+(i<6?params[i]:stock[i-5])+'</output><input aria-label="'+name+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+(i<6?params[i]:stock[i-5])+'" oninput="'+(i<6?'params['+i+']':'stock['+(i-5)+']')+'=+this.value;this.previousElementSibling.value=this.value;render()"></p>').join('')+'<button onclick="params=defaults.slice();settings()">Restore performance</button><p>Flight ticks equal distance divided by pace. Available time subtracts response delay after Relay bonuses. Reach must cover 1, 3 or 5 tiles locally, next door or two spaces away. Radar detection is 78%, 42% or 14% respectively. Sensors roll independently.</p><p>Shot accuracy is multiplied by a time factor rising from 55% to 100% across two available ticks and a reach factor rising from 70% to 100% across three extra tiles. Expected stops weight shots by the probability of detecting enough units to use them.</p></details>')
+ totals()
+}
+function info(){
+ popup('<small>Public background · Fictional gameplay</small><h1>Programs & costs</h1><p>Hwasong-14, -15, -17, -18 and -19 are North Korean missile designations. US programs include GBI and its planned successor NGI. THAAD and Aegis SM-3 have different missions. No game unit represents a specific system.</p><p>The <a href="https://www.whitehouse.gov/presidential-actions/2025/01/the-iron-dome-for-america/" target="_blank" rel="noopener">January 2025 directive</a> called for a layered architecture. The three builds are hypothetical. All distances, sites and odds are fictional.</p><h2>Historical proxies</h2><p><a href="https://en.wikipedia.org/wiki/Long_Range_Discrimination_Radar" target="_blank" rel="noopener">Radar project</a> · $784M contract in 2015.</p><p><a href="https://en.wikipedia.org/wiki/Terminal_High_Altitude_Area_Defense" target="_blank" rel="noopener">THAAD</a> · $12.6M per FY2017 unit as a Guard proxy.</p><p><a href="https://www.sda.mil/space-development-agency-makes-awards-to-build-54-tranche-2-tracking-layer-satellites/" target="_blank" rel="noopener">Tracking Layer Tranche 2</a> · up to $2.549B for 54 satellites in 2024, averaging $47.2M including program work.</p><p>Horizon at twice Guard, setup costs and funding are invented. Estimates omit inflation, operations, maintenance and replenishment. They price the game board only.</p>')
+}
+function help(){
+ popup('<h1>Win two of three waves</h1><p>As the US, stop every incoming unit. As North Korea, get one through. Select Near, Middle or Far to choose a fictional board distance. Drag the globe to rotate it. Paths and markers are symbolic.</p><p>Use Plan sites & budget to buy radar, Guard (G), Horizon (H) or Relay. The strongest eligible shot fires first, one shot per detected unit. The dashboard averages accuracy across eligible shots up to the incoming count.</p><p>On offense, allocate points to launchers and units. Each launcher holds two. Long-range units go first. Equipment refreshes after each wave, unused funds carry over and you gain the per-wave allowance or three offense points. Changing sides or stages restarts play.</p>')
+}
+function run(){
+ if(running){cancelAnimationFrame(frame);finish();return}
+ running=true
+ const m=model()
+ let used=0
+ results=Array.from({length:m.n},()=>{
+  const seen=Math.random()<m.d,q=seen?m.pool[used++]:null
+  return {seen,shot:!!q,hit:!!q&&Math.random()<q.p,site:q?.i,type:q?.type}
+ })
+ document.querySelectorAll('header button,aside button,select,nav button').forEach(el=>el.disabled=el.id!=='run')
+ $('run').textContent='Skip to results'
+ clock=0;home();$('map').scrollIntoView({block:'nearest'})
+ const t0=performance.now()
+ function tick(t){
+  clock=(t-t0)/1000
+  $('status').textContent=clock<m.seconds*.3?'Launch sequence':clock<m.seconds*.72?'Tracking':'Engagement'
+  draw()
+  if(clock>m.seconds*1.2+m.n*.24)finish()
+  else frame=requestAnimationFrame(tick)
+ }
+ frame=requestAnimationFrame(tick)
+}
+function finish(){
+ running=false
+ document.querySelectorAll('header button').forEach(el=>el.disabled=false)
+ const n=results.length,hit=results.filter(a=>a.hit).length,win=side?n>hit:n===hit
+ wins+=Number(win);historyLog.push([n,hit]);render()
+ const total=historyLog.reduce((v,a)=>v+a[0],0),stops=historyLog.reduce((v,a)=>v+a[1],0)
+ popup('<small>Wave '+round+' / 3 · '+eras[era]+'</small><h1>'+(win?'Wave won':'Wave lost')+'</h1><p>'+(n-hit)+' of '+n+' got through.</p>'+row('Objective',regions[region])+row('Out of range',model().excluded)+row('Detected',results.filter(a=>a.seen).length)+row('Guard / Horizon fired',[0,1].map(i=>results.filter(a=>a.type===i).length).join(' / '))+row('Intercepted',hit)+row('Waves won',wins+' / '+round)+row('Campaign intercept rate',pct(stops/total))+'<h2>'+(round===3?'Campaign '+(wins>=2?'won':'lost'):'Next wave · +'+(side?'3 points':usd(prices[6])))+'</h2>',round===3?'Play again':'Next wave',round===3?'reset()':'advance()')
+}
+function advance(){round++;bank+=3;render();$('panel').scrollIntoView({block:'nearest'})}
+$('modal').oncancel=e=>{if($('done').textContent==='Next wave'||$('done').textContent==='Play again')e.preventDefault()}
+const canvas=$('map'),ctx=canvas.getContext('2d'),pi=Math.PI,rad=pi/180
+let lon=180,lat=40,scale=1,drag,w,h,x,y,r
+const mint='#54f3cd',red='#ff7769'
+const coast=[
+ [[100,12],[110,18],[121,25],[121,33],[117,38],[123,41],[127,35],[130,37],[129,43],[135,43],[141,49],[141,55],[153,60],[161,61],[156,51],[162,56],[166,62],[179,65],[190,66],[184,70],[158,71],[144,73],[130,71],[113,76],[85,72],[78,63],[80,42],[92,27],[100,12]],
+ [[130,32],[134,34],[140,36],[142,41],[141,35],[135,33],[130,32]],
+ [[140,42],[144,45],[146,43],[141,41],[140,42]],
+ [[-168,66],[-163,64],[-166,60],[-159,58],[-165,54],[-153,59],[-148,60],[-141,59],[-133,55],[-125,49],[-124,42],[-117,33],[-110,24],[-105,21],[-98,17],[-91,17],[-96,28],[-89,30],[-83,29],[-81,25],[-80,32],[-75,37],[-70,43],[-59,48],[-62,57],[-70,61],[-77,55],[-81,55],[-91,58],[-94,64],[-84,68],[-101,72],[-125,70],[-145,70],[-156,71],[-166,69],[-168,66]],
+ [[-76,58],[-66,65],[-61,72],[-79,75],[-84,71],[-76,58]],
+ [[-122,73],[-108,77],[-90,74],[-105,71],[-122,73]]]
+function project([a,b]){
+ const l=(a-lon)*rad,f=b*rad,t=lat*rad,c=Math.cos(f),s=Math.sin(f)
+ return [x+r*c*Math.sin(l),y-r*(s*Math.cos(t)-c*Math.cos(l)*Math.sin(t)),s*Math.sin(t)+c*Math.cos(l)*Math.cos(t)]
+}
+function circle(a,b,size,color,fill=true){
+ ctx.beginPath();ctx.arc(a,b,size,0,2*pi);ctx.fillStyle=ctx.strokeStyle=color;fill?ctx.fill():ctx.stroke()
+}
+function trace(points,color,fill=false){
+ ctx.beginPath();let active=false
+ for(let [u,v,d] of points){
+  if(d<0){active=false;continue}
+  if(active)ctx.lineTo(u,v);else ctx.moveTo(u,v)
+  active=true
+ }
+ ctx.strokeStyle=color;ctx.stroke()
+ if(fill){ctx.fillStyle=fill;ctx.fill()}
+}
+function draw(){
+ if(!net)return
+ w=canvas.clientWidth;h=canvas.clientHeight
+ const ratio=Math.min(2,window.devicePixelRatio||1)
+ if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)}
+ ctx.setTransform(ratio,0,0,ratio,0,0)
+ ctx.clearRect(0,0,w,h)
+ x=w/2;y=h*.51;r=Math.min(w*.45,h*.46)*scale
+ for(let i=1;i<380;i++)circle((i*773.3)%w,(i*i*19.3)%h,i%3*.31+.25,'#bedcff65')
+ ctx.shadowColor='#288aff';ctx.shadowBlur=28
+ let g=ctx.createRadialGradient(x,y,0,x,y,r)
+ g.addColorStop(0,'#08172b');g.addColorStop(.95,'#102e50');g.addColorStop(1,'#3678a7')
+ circle(x,y,r,g);ctx.shadowBlur=0
+ ctx.save();ctx.clip()
+ for(const poly of coast)trace(poly.map(project),'#638ca5','#20445b')
+ for(let i=-180;i<180;i+=15)trace(Array.from({length:91},(_,j)=>project([i,j*2-90])),'#88cfff2b')
+ for(let i=-75;i<=75;i+=15)trace(Array.from({length:181},(_,j)=>project([j*2,i])),'#88cfff2b')
+ ctx.restore();circle(x,y,r,'#86d7ff',false)
+ const m=model(),a=project([127,40]),b=project([-112,39])
+ const sites=net.slice(0,3).map((_,i)=>project([-162+14*i,54-i*8]))
+ function marker([u,v,d],color,title){
+  if(d<0)return
+  circle(u,v,11,color,false);circle(u,v,5,color)
+  if(title){
+   ctx.font='bold 11px monospace';ctx.textAlign='center'
+   let mid=Math.max(50,Math.min(w-50,u))
+   ctx.fillStyle='#06101f';ctx.fillRect(mid-46,v+17,92,22)
+   ctx.fillStyle=color;ctx.fillText(title,mid,v+32)
+  }
+ }
+ sites.forEach(([u,v,d],i)=>{
+  if(d<0)return
+  if(net[i][0]){circle(u,v,r*.19,'#4fafff22');circle(u,v,r*.19,'#549ad1',false);circle(u,v,3,'#74cbff')}
+  if(net[i][1]+net[i][2])marker(sites[i],mint)
+ })
+ function path(t,k){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t-r*(.44+.08*k+.07*region)*Math.sin(pi*t)]}
+ function line(fn,t,color){trace(Array.from({length:61},(_,i)=>fn(t*i/60)),color)}
+ if(a[2]>=0&&b[2]>=0&&m.n){
+  ctx.setLineDash([5,5])
+  for(let k=-1;k<=1;k++)line(t=>path(t,k),1,red)
+  ctx.setLineDash([]);ctx.lineWidth=2
+  function intercept(site,k,f){
+   let [u,v,d]=sites[site],p=path(.72,k)
+   if(d<0)return
+   let fn=t=>[u+(p[0]-u)*t,v+(p[1]-v)*t-r*.08*Math.sin(pi*t)]
+   line(fn,f,mint);circle(...fn(f),3,mint)
+  }
+  if(!running&&m.d&&m.shots)intercept(m.pool[0].i,0,1)
+  if(running)results.forEach(({shot,hit,site},i)=>{
+   const t=(clock-i*.24)/m.seconds,k=i%3-1,stop=hit?.72:1
+   if(t<0)return
+   if(t<stop){line(v=>path(v,k),t,red);circle(...path(t,k),4,red)}
+   if(shot&&t>.32&&t<.72)intercept(site,k,(t-.32)/.4)
+   if(t>=stop&&t<stop+.18)circle(...path(stop,k),4+150*(t-stop),hit?mint:red,false)
+  })
+  ctx.lineWidth=1
+ }
+ marker(a,red,'NORTH KOREA');marker(b,mint,'UNITED STATES')
+}
+function home(){lon=180;lat=40;scale=1;draw()}
+function zoom(f){scale=Math.min(2.5,Math.max(.65,scale*f));draw()}
+canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY,lon,lat];canvas.setPointerCapture(e.pointerId)}
+canvas.onpointermove=e=>{if(drag){lon=drag[2]-(e.clientX-drag[0])*58/r;lat=Math.max(-85,Math.min(85,drag[3]+(e.clientY-drag[1])*58/r));draw()}}
+canvas.onlostpointercapture=()=>drag=null
+canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.001))}
+window.onresize=draw
+reset()
+</script></html>
